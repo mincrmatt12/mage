@@ -33,7 +33,7 @@
 #4 = game::CompB {
 	a = 456,
 	b = true,
-	additional = @1,
+	additional = @5,
 	rend = @2
 }
 
@@ -47,7 +47,6 @@
 #11 = Entity {
 	pos = {x = 2, y = 8},
 	components = [
-		@1,
 		@3
 	]
 }

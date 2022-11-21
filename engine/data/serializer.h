@@ -4,19 +4,33 @@
 #include <unordered_map>
 #include <list>
 
+// Main "first-class" serialization interface: used for creating key/value trees of arbitrary collections of objects of arbitrary types.
+
 namespace mage::data {
 	class serializer;
 
+	// Types of inter-object references allowed by the serialization system.
 	enum struct ref_policy {
-		Weak,
-		Shared
+		Weak, // Deserializes as a weak_ptr
+		Shared, // Deserializes as a shared_ptr
+		Unique // Deserialized as a shared_ptr, but ensures only one ref_t will have/get that value.
 	};
 
-	// Base parameter object, only used for virtual destructor.
+	// All parameter objects must inherit from this type (used solely for its virtual destructor; the param objects themselves
+	// are otherwise opaque outside of their declaring class).
 	struct params_base {
 		virtual ~params_base() {};
 	};
 
+	// An inter-object reference. from/to_value_t with this type will setup inter-object references to other generic objects.
+	// These have one of two states:
+	//    - to-be-saved: an existing object has been placed into this object (by shared ptr) and will be serialized at some point
+	//      as referenced by another object
+	//    - to-be-loaded: a ref_t from the value system has been copied from a key/value tree and will be resolved into an
+	//      actual object during construction.
+	//
+	// During obj->serialize(), the to-be-saved versions are constructed and during obj::create_from_params the to-be-loaded versions
+	// are sent to serializer.resolve_reference to get the underlying objects.
 	template<typename Base, ref_policy RP>
 	struct ref {
 		friend ::mage::data::serializer;
@@ -24,11 +38,14 @@ namespace mage::data {
 		using referred_base = Base;
 		constexpr inline static ref_policy policy = RP;
 		
+		// Construct an empty reference.
 		ref() {};
-		ref(const std::shared_ptr<Base>& base) : tosave(base) {}
-		ref(const std::weak_ptr<Base>& base) : tosave(base.lock()) {}
-		ref(ref_t existing_ref)    : loaded(existing_ref) {}
+		ref(const std::shared_ptr<Base>& base) : tosave(base) {} // Construct a to-be-saved reference from a shared_ptr
+		ref(const std::weak_ptr<Base>& base) : tosave(base.lock()) {} // Construct a to-be-saved reference from a weak_ptr. Locks the weak_ptr
+																	  // to ensure the thing to be saved doesn't get destroyed.
+		ref(ref_t existing_ref)    : loaded(existing_ref) {} // Construct a to-be-loaded reference from a ref_t.
 
+		// ref objects are truthy when they are non-empty.
 		explicit operator bool() const {
 			return tosave || loaded.key;
 		}
@@ -43,35 +60,60 @@ namespace mage::data {
 	using shared_ref = ref<T, ref_policy::Shared>;
 	template<typename T>
 	using weak_ref = ref<T, ref_policy::Weak>;
+	template<typename T>
+	using unique_ref = ref<T, ref_policy::Unique>;
 
 	struct schema_base;
 
+	// A serializer saves/loads a collection of heterogeneous objects into a collection_node using their
+	// schemas as defined with the serializable interface.
 	class serializer {
 		struct record {
-			std::unique_ptr<params_base> params; // To-be-saved parameters (not stored for loading)
-			std::shared_ptr<void> loaded;        // Loaded object
-			std::unique_ptr<value_t> saved;      // Saved value_t to be placed in global list.
-			const schema_base *resolved_schema{};// Resolved schema ptr
+			std::unique_ptr<params_base> params;  // Parameter blob created from object / from_valued 
+			std::shared_ptr<void> loaded;         // Loaded object
+			std::unique_ptr<value_t> saved;       // Saved value_t to be placed in global list.
+			const schema_base *resolved_schema{}; // Resolved schema ptr
+			size_t use_count{}; // How many times has this object been referred to (used to check uniqueness)
+			bool unique_flag{}; // Has this object been used by a unique ref (used to ensure it stays unique)
 
-			// Calls resolved_schema->get_base_address and converts the result.
+			// Given some type info `ti`, find the appropriate address for the loaded-object's base subobject of
+			// type `ti`, or throw if that is not a valid base type.
 			void * get_adjusted_pointer_for(const std::type_info& ti);
+			// Return true if the schema determined for this record's object inherits from or is equal to the given
+			// type info.
 			bool   holds_pointer_of(const std::type_info& ti);
 		};
 
+		// Mapping of reference key number to data about the object it names.
 		std::unordered_map<size_t, record> records;
+		// Mapping of address to reference key. This might have multiple entries for the same reference key
+		// to account for types with multiple bases.
 		std::unordered_map<uintptr_t, size_t> address_aliases;
+		// Simple linked list that keeps track of what order things were read/should be saved in to preserve
+		// topological sorting (in practice so that objects are constructed strictly after all of the things they
+		// refer to are).
 		std::list<size_t> file_order;
 
+		// Create a shared_ptr to the loaded object for the given record safely casted to the type Base.
 		template<typename Base>
 		std::shared_ptr<Base> get_adjusted_loaded_pointer(record& rec) {
 			return std::shared_ptr<Base>(rec.loaded, reinterpret_cast<Base *>(rec.get_adjusted_pointer_for(typeid(Base))));
 		}
 
-		size_t register_new_object(const void * most_derived_address, const std::type_info& ti);
+		// Allocate a new reference ID and record for the given object at `most_derived_address` which is of serializable
+		// type `ti`.
+		//
+		// If set_unique is true, mark the record's unique_flag.
+		size_t register_new_object(const void * most_derived_address, const std::type_info& ti, bool set_unique=false);
+		// Given an object_node, dynamically load the parameters/schema for the object it contains.
 		void load_typed_object(const object_node &on);
 
 	public:
+		// Load a set of heterogeneous objects from a collection of object_nodes. This is the main
+		// interface for deserialization.
 		void load_from(const collection_node& cn);
+
+		// Add an arbitrary object to be serialized to the serializer.
 		template<typename Base>
 		void add_object(Base *b) {
 			if (address_aliases.contains(reinterpret_cast<uintptr_t>(b))) return; // already processed
@@ -82,15 +124,26 @@ namespace mage::data {
 				register_new_object(static_cast<void *>(b), typeid(Base));
 			}
 		}
+
+		// Write all the objects that were passed to add_object, as well as all the objects they referenced into
+		// a new collection_node of object_nodes suitable for encoding to disk.
 		collection_node write_to();
+
+		// Call a function passing all non-uniquely-owned loaded objects of the given type.
 		template<typename Base, typename Func>
 		void for_all_loaded(Func&& func) {
 			for (auto& [_, rec] : records) {
 				if (!rec.holds_pointer_of(typeid(Base))) continue;
+				if (rec.unique_flag) continue;
 				func(get_adjusted_loaded_pointer<Base>(rec));
 			}
 		}
 
+		// Clear all internal state (and possibly free any unreferenced loaded objects) to allow this instance
+		// to be used for another load/save operation.
+		void reset();
+
+		// Given a ref object, return the newly loaded object for it as a shared/weak ptr.
 		template<typename Base, ref_policy RP>
 		auto resolve_reference(const ref<Base, RP>& r) {
 			if (!r) {
@@ -106,32 +159,51 @@ namespace mage::data {
 			if (!records.contains(r.loaded.key)) throw format_error("reference used but not defined");
 			auto& data = records.at(r.loaded.key);
 			if (!data.loaded) throw format_error("reference used but not loaded yet");
+			if (RP != ref_policy::Unique && data.unique_flag) throw format_error("cannot get duplicate ref to unique");
+			++data.use_count;
 			if constexpr (RP == ref_policy::Shared) {
 				return get_adjusted_loaded_pointer<Base>(data);
 			}
 			else if constexpr (RP == ref_policy::Weak) {
 				return std::weak_ptr<Base>(get_adjusted_loaded_pointer<Base>(data));
 			}
+			else {
+				if (data.use_count > 1) throw format_error("cannot get unique ref to duplicate");
+				data.unique_flag = true;
+				return get_adjusted_loaded_pointer<Base>(data); // still returns shared because ownership _is_ shared with
+																// the serializer.
+			}
 		}
 
+		// Given a ref object, register its to-be-saved object with the serializer and return the reference key that was
+		// allocated for it.
 		template<typename Base, ref_policy RP>
 		size_t register_reference(const ref<Base, RP>& r) {
 			if (!r) return 0; // 0 == null reference
 			if (r.loaded.key) throw format_error("cannot register already-loaded reference");
 			auto address = reinterpret_cast<uintptr_t>(r.tosave.get());
 			// If we can already find a record for this object, return it now
-			if (address_aliases.contains(address)) return address_aliases.at(address);
+			if (address_aliases.contains(address)) {
+				// If this is supposed to be a unique reference, and we've already tried to serialize this object, then explode.
+				if constexpr (RP == ref_policy::Unique) throw format_error("cannot register duplicate reference for unique");
+				size_t f = address_aliases.at(address);
+				if (records.at(f).unique_flag) throw format_error("cannot register non-unique ref to unique");
+				else ++records.at(f).use_count;
+				return f;
+			}
 			if constexpr (std::is_polymorphic_v<Base>) {
 				// Otherwise, we have to find the dynamic schema type and register a lot of stuff.
-				return register_new_object(dynamic_cast<void *>(r.tosave.get()), typeid(*r.tosave));
+				return register_new_object(dynamic_cast<void *>(r.tosave.get()), typeid(*r.tosave), RP == ref_policy::Unique);
 			}
 			else {
-				return register_new_object(static_cast<void *>(r.tosave.get()), typeid(Base));
+				return register_new_object(static_cast<void *>(r.tosave.get()), typeid(Base), RP == ref_policy::Unique);
 			}
 		}
 	};
 
-	// Default implementations of `to_value_t` and `from_value_t`; normally resolved via ADL.
+	// to_value_t and from_value_t use ADL to convert an arbitrary type to/from the value_t variant. See also pod.h which
+	// contains macros for quickly defining these functions for a basic type.
+
 #define TRIVIAL_TO_FROM_VALUE_T(type) \
 	inline value_t to_value_t(type x, serializer&) {return value_t(x);} \
 	inline void from_value_t(type& x, const value_t& v, serializer&) { x = std::get<type>(v); }
@@ -166,7 +238,6 @@ namespace mage::data {
 		}
 	}
 
-	// Vectors
 	template<typename X>
 	inline value_t to_value_t(const std::vector<X>& xs, serializer& s) {
 		auto res = value_t::new_array();

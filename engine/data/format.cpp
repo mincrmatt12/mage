@@ -13,7 +13,7 @@ namespace mage::data {
 		}
 
 		bool schema_registry::is_type_already_registered(const std::type_info& ti) {
-			return get_schema_registry().schema_map.contains(std::type_index(ti));
+			return get_schema_registry().schema_map.contains(ti);
 		}
 
 		void schema_registry::register_new_schema_for(const std::type_info& ti, const char *name, std::unique_ptr<schema_base>&& sb) {

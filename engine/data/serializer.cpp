@@ -12,11 +12,15 @@ namespace mage::data {
 		return resolved_schema->is_in_registry(ti);
 	}
 
-	size_t serializer::register_new_object(const void * mda, const std::type_info& ti) {
-		size_t idx = records.size() + 1;
-		file_order.push_front(idx);
+	size_t serializer::register_new_object(const void * mda, const std::type_info& ti, bool set_unique) {
+		size_t idx = records.size() + 1; // Record indices start at 1 as 0 is used for null reference.
+		file_order.push_front(idx); // When registering an object, place at the start of the file so as to maintain topological ordering.
 		records[idx].resolved_schema = &lookup_schema_for(ti);
 		records[idx].params = records[idx].resolved_schema->create_params(mda, *this);
+		records[idx].use_count = 1;
+		records[idx].unique_flag = set_unique;
+
+		// Record all of the possible addresses that could be used to refer to this particular instance.
 
 		address_aliases[reinterpret_cast<uintptr_t>(mda)] = idx;
 		for (size_t i = 0; i < records[idx].resolved_schema->number_of_bases(); ++i) {
@@ -33,6 +37,12 @@ namespace mage::data {
 		record.resolved_schema = &lookup_schema_for(on.type_name);
 		// Next, resolve the parameters
 		record.params = record.resolved_schema->load_params(on.data, *this);
+	}
+
+	void serializer::reset() {
+		records.clear();
+		address_aliases.clear();
+		file_order.clear();
 	}
 
 	void serializer::load_from(const collection_node& cn) {
@@ -54,6 +64,10 @@ namespace mage::data {
 
 		std::unordered_set<size_t> processed_records{};
 
+		// store_params is the actual point at which sub-objects (by reference) are injected into this class, so we take quite a bit of care to
+		// allow records to get modified during this iteration. We work by maintaining which records have actually been processed and looping
+		// until no new records are added, processing all new ones at each step.
+
 		while (processed_records.size() != records.size()) {
 			std::vector<size_t> to_process{};
 			for (const auto& [k, _] : records) {
@@ -67,6 +81,8 @@ namespace mage::data {
 			}
 		}
 		
+		// Once everything is serialized, place it all into the file in the right order.
+
 		for (size_t idx : file_order) {
 			auto on = value_t::new_object();
 			auto& obj = on.as_subnode<object_node>();

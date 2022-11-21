@@ -1,9 +1,25 @@
 #include "plain.h"
 #include <sstream>
 
+// This is a fairly simple recursive parser for the MAGE data format.
+//
+// Files are either a single value or a list of object values.
+//
+// A value is either:
+//    true
+//    false
+//    null
+//
+// or it is #<ref> = <object type> <value>      declaring an object value
+//          [ <value>, <value>, ... ]           declaring a list
+//          { <key opt str> = <value>, ... }    declaring a compound value
+//          @<ref>                              referring to a previously declared object value.
+
 namespace mage::data {
+	// Read a single value in the text format from the given stream.
 	value_t read_text_value(std::istream& is);
 
+	// Read an escaped string from the stream.
 	std::string read_escaped(std::istream& is) {
 		is >> std::ws;
 		auto delim = is.get();
@@ -31,12 +47,14 @@ namespace mage::data {
 		return res;
 	}
 
+	// Read a name from the file: either an unquoted whitespace-delimited chunk of characters or a string.
 	std::string read_name(std::istream& is) {
 		if (!(is >> std::ws)) throw format_error("EOF while reading name");
 		if (is.peek() == '"' || is.peek() == '\'') return read_escaped(is);
 		std::string result; is >> result; return result;
 	}
 
+	// Read a typed object declaration from the stream.
 	value_t read_obj_value(std::istream& is) {
 		if (is.peek() != '#') throw format_error("Invalid start of object, not #");
 		is.get();
@@ -51,6 +69,7 @@ namespace mage::data {
 		return res;
 	}
 
+	// Read a list/array declaration from the stream.
 	value_t read_array_value(std::istream& is) {
 		if (is.peek() != '[') throw format_error("Invalid start of array, not [");
 		auto res = value_t::new_array();
@@ -70,6 +89,7 @@ namespace mage::data {
 		return res;
 	}
 
+	// Read a compound value declaration from the stream.
 	value_t read_compound_value(std::istream& is) {
 		if (is.peek() != '{') throw format_error("Invalid start of compound, not {");
 		auto res = value_t::new_compound();
@@ -93,6 +113,8 @@ namespace mage::data {
 		return res;
 	}
 
+	// Read a numeric value from the stream, keeping it as an integer if it has no decimal part otherwise returning it
+	// as a floating-point value. This is based somewhat on my JSON parser I wrote at https://g.mm12.xyz/MSign/blob/master/esp/main/json.cpp.
 	value_t read_text_number(std::istream &is) {
 		bool negative = false;
 		int fractional_offs = 0;
@@ -157,6 +179,7 @@ ok2:
 		}
 	}
 
+	// Read a use of a reference in the format @123
 	value_t read_ref_value(std::istream& is) {
 		if (is.peek() != '@') throw format_error("Ref does not start with @");
 		ref_t ref;
@@ -166,15 +189,6 @@ ok2:
 	}
 
 	value_t read_text_value(std::istream& is) {
-		// A value is either:
-		//    true
-		//    false
-		//    null
-		//
-		// or it is #<ref> = <object type> <value>
-		//          [ <value>, <value>, ... ]
-		//          { <key opt str> = <value>, ... }
-
 		if (!(is >> std::ws)) throw format_error("EOF while reading value");
 		switch (is.peek()) {
 			case '#': return read_obj_value(is);
@@ -224,7 +238,7 @@ ok2:
 		}
 	}
 
-	// Like space_generator from the wc implementation.
+	// Like space_generator from the wc implementation way back in A1. Prints a comma if it's not the first time it's been ostream<<'d
 	struct comma_generator {
 		friend std::ostream& operator<<(std::ostream& os, comma_generator& sg) {
 			if (!sg.first_column) {
@@ -237,6 +251,7 @@ ok2:
 		bool first_column = false;
 	};
 
+	// Can we print this text without quotes or should we escape it?
 	bool needs_escape(const std::string& s) {
 		return std::any_of(s.begin(), s.end(), [](char c){
 			return !(
@@ -245,6 +260,7 @@ ok2:
 		});
 	}
 
+	// Write the given string as an escaped string literal.
 	void write_escaped(const std::string& s, std::ostream& os) {
 		os << '"';
 		for (char c : s) {
@@ -260,10 +276,12 @@ ok2:
 		os << '"';
 	}
 
+	// Write the given string as a raw name if possible or escape it and print a string literal.
 	void write_name(const std::string& s, std::ostream& os) {
 		if (needs_escape(s)) write_escaped(s, os); else os << s;
 	}
 
+	// Write a single value in the plain text format to the stream.
 	void write_text_value(const value_t& vt, std::ostream& os, int indent=0) {
 		if (vt.holds_subnode_of<collection_node>()) {
 			os << "[";
@@ -314,6 +332,8 @@ ok2:
 		}
 	}
 
+	// Write the root value to the given ostream. If it is a collection of object_nodes, write them inline, otherwise
+	// write just the object representation.
 	void write_to_text(const value_t& vt, std::ostream& os) {
 		if (vt.holds_subnode_of<collection_node>()) {
 			const auto& coll = vt.as_subnode<collection_node>();

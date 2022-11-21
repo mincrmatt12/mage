@@ -104,7 +104,7 @@ struct CompB : Component, mage::data::serializable<CompB, Component> {
 		int a;
 		bool b;
 		mage::data::shared_ref<Component> additional;
-		mage::data::shared_ref<Renderer> rend;
+		mage::data::unique_ref<Renderer> rend;
 
 		params_t() {}
 		params_t(int a, bool b) : a(a), b(b) {}

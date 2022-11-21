@@ -5,18 +5,26 @@
 #include <cstring>
 #include <ostream>
 
+// A binary encoder/decoder for value_t key/value trees. While some care is made to ensure the resultant
+// blob is readable on multiple systems regarding endianness, the data is mostly directly copied from the
+// platform's native representation. While pretty much everything in existence uses 2's complement and IEEE-754,
+// the types here make no guarantee of this. As a result, this is mostly useful for storing assets baked into a 
+// certain build in a smaller and faster to decode way than the more compatible methods in plain.h
+
 namespace mage::data {
 	namespace detail {
+		// The format is very simple. Each value_t is represnted as a one byte type code (see type_code) followed by its contents.
+
 		enum type_code : uint8_t {
-			TypeNull = 0,
-			TypeInt = 1,
-			TypeDouble = 2,
-			TypeBool = 3,
-			TypeStr = 4,
-			TypeRef = 5,
-			TypeComp = 6,
-			TypeObj = 7,
-			TypeColl = 8
+			TypeNull = 0, // Null has no content.
+			TypeInt = 1, // Int is followed by a 64-bit unsigned integer encoded in little-endian.
+			TypeDouble = 2, // Double is followed by a 64-bit IEEE-754 double encoded in little-endian.
+			TypeBool = 3, // Bool is followed by a single byte of either 0/1.
+			TypeStr = 4, // Str is followed by a 64-bit unsigned length + the contents of the string.
+			TypeRef = 5, // Ref is followed by a 64-bit unsigned reference key ID.
+			TypeComp = 6, // A compound is followed by a 64-bit unsigned length, then that many pairs of strings and values.
+			TypeObj = 7, // An object declaration is encoded as a 64-bit key ID, the type name as a string and then the value for the params.
+			TypeColl = 8 // A collection/array is stored as a 64-bit length followed by that many values.
 		};
 
 		template<std::input_iterator I, std::sentinel_for<I> S>
@@ -24,6 +32,7 @@ namespace mage::data {
 		struct reader {
 			reader(I pos, S end) : pos(pos), end(end) {}
 
+			// Read N bytes into the given buffer.
 			void fill(size_t N, std::byte * buf) {
 				while (N--) {
 					if (pos == end) throw format_error("EOF while reading bytes");
@@ -31,6 +40,7 @@ namespace mage::data {
 				}
 			}
 
+			// Read the given integer/floating point type.
 			template<typename T>
 				requires std::integral<T> || std::floating_point<T>
 			T get_primitive() {
@@ -42,6 +52,7 @@ namespace mage::data {
 				return res;
 			}
 
+			// Read a string.
 			std::string get_string() {
 				auto length = get_primitive<uint64_t>();
 				std::string result; result.reserve(length);
@@ -52,6 +63,7 @@ namespace mage::data {
 				return result;
 			}
 
+			// Read an arbitrary value recursively.
 			value_t read_value() {
 				type_code tc = static_cast<type_code>(get_primitive<uint8_t>());
 				switch (tc) {
@@ -112,10 +124,12 @@ namespace mage::data {
 		struct writer {
 			writer(std::ostream& os) : pos(os) {}
 
+			// Write N bytes to the stream.
 			void fill(size_t N, const std::byte * buf) {
 				pos.write(reinterpret_cast<const char *>(buf), N);
 			}
 
+			// Store the given integer/floating point primitive type.
 			template<typename T>
 				requires std::integral<T> || std::floating_point<T>
 			void store_primitive(T x) {
@@ -125,15 +139,18 @@ namespace mage::data {
 				fill(sizeof(T), raw);
 			}
 
+			// Store the given string.
 			void store_string(const std::string& s) {
 				store_primitive<uint64_t>(s.size());
 				pos.write(s.data(), s.size());
 			}
 
+			// Store a type_code enum value.
 			void store_tc(type_code tc) {
 				store_primitive<uint8_t>(static_cast<uint8_t>(tc));
 			}
 
+			// Store the given value recursively.
 			void write_value(const value_t& vt) {
 				std::visit([&]<typename T>(const T& x){
 					if constexpr (std::is_same_v<T, std::monostate>) {
@@ -186,12 +203,15 @@ namespace mage::data {
 		};
 	}
 
+	// Read from an iterator of chars a value_t encoded in the binary format. Supports iterators to allow
+	// for baked-in const arrays of game data.
 	template<std::input_iterator I, std::sentinel_for<I> S>
 		requires std::convertible_to<std::iter_value_t<I>, char>
 	value_t read_from_stream(I begin, S end) {
 		return detail::reader(begin, end).read_value();
 	}
 
+	// Write the given value to the ostream in the binary format.
 	inline void write_to_stream(const value_t& v, std::ostream& os) {
 		return detail::writer(os).write_value(v);
 	}

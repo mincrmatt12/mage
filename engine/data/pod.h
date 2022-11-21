@@ -1,8 +1,11 @@
 #include "node.h"
 #include "serializer.h"
 
+// Helper declarations for quickly defining to_value_t and from_value_t in trivial cases.
+
 namespace mage::data {
 	namespace detail {
+		// A string that can be passed as a template parameter.
 		template<size_t Len>
 		struct static_string {
 			constexpr static_string(const char (&str)[Len]) {
@@ -12,17 +15,23 @@ namespace mage::data {
 			char value[Len];
 		};
 
+		// A record containing a field's serialized name as well as a member pointer for it.
 		template<typename Params, typename Field, size_t FieldLen>
 		struct field_spec {
 			using param_type = Params;
 
+			// Create a field_spec for a mandatory member.
 			constexpr field_spec(const char (&str)[FieldLen], Field Params::* field) :
 				name(str), field(field) {}
 
+			// Create a field_spec for a potentially optional member. Values not provided
+			// are left as whatever the default constructor sets.
 			constexpr field_spec(const char (&str)[FieldLen], Field Params::* field, bool opt) :
 				name(str), field(field), opt(opt) {}
 
 			inline void load(Params& p, const node& cn, serializer &s) const {
+				using ::mage::data::from_value_t;
+
 				try {
 					if (!cn.data.contains(name.value)) {
 						if (opt) return;
@@ -40,12 +49,14 @@ namespace mage::data {
 			bool opt = false;
 		};
 
+		// Verify the field_specs given are self-consistent.
 		template<field_spec First, field_spec... Last>
 		struct field_spec_meta {
 			using param_kind = typename decltype(First)::param_type;
 			static constexpr inline bool ok = (std::is_same_v<param_kind, typename decltype(Last)::param_type> && ...);
 		};
 
+		// Generate static member versions of to_value_t for a given type via a set of field_specs.
 		template<detail::field_spec ...x>
 			requires (sizeof...(x) > 0) && detail::field_spec_meta<x...>::ok
 		struct pod_loader {
@@ -63,17 +74,24 @@ namespace mage::data {
 			}
 
 			inline static void from_value_t(typename meta::param_kind& p, const value_t &vt, serializer &s) {
-				if (!vt.holds_subnode()) throw format_error("expecting container, got primitive");
+				if (!vt.holds_subnode_of<node>()) throw format_error("expecting container, got primitive");
 				const auto& dat = vt.as_subnode<node>();
 
-				using ::mage::data::from_value_t;
 				(x.load(p, dat, s), ...);
 			}
 		};
 	}
 
-#define POD_FIELD(f) ::mage::data::detail::field_spec(#f, &T::f)
-#define POD_OPT_FIELD(f) ::mage::data::detail::field_spec(#f, &T::f, true)
+	// Define friend member functions for use with ADL via to_value_t/from_value_t for the given type, using
+	// the given field specifications (from POD_FIELD or POD_OPT_FIELD).
+	//
+	// Used as
+	//
+	// MAKE_POD_FRIEND_LOADER(params_t,
+	// 	POS_FIELD(a), POD_FIELD(b), POD_OPT_FIELD(optional)
+	// )
+	//
+	// inside the declaration of params_t.
 #define MAKE_POD_FRIEND_LOADER(type, ...) \
 	friend ::mage::data::value_t to_value_t(const type& p, ::mage::data::serializer &s) { \
 		using T = type; \
@@ -83,4 +101,9 @@ namespace mage::data {
 		using T = type; \
 		::mage::data::detail::pod_loader<__VA_ARGS__>::from_value_t(p, vt, s); \
     }
+
+	// Declare the given field name as a mandatory field
+#define POD_FIELD(f) ::mage::data::detail::field_spec(#f, &T::f)
+	// Declare the given field name as an optional field
+#define POD_OPT_FIELD(f) ::mage::data::detail::field_spec(#f, &T::f, true)
 }
