@@ -22,7 +22,7 @@ namespace mage::data {
 			constexpr field_spec(const char (&str)[FieldLen], Field Params::* field, bool opt) :
 				name(str), field(field), opt(opt) {}
 
-			void load(Params& p, const node& cn, serializer &s) const {
+			inline void load(Params& p, const node& cn, serializer &s) const {
 				try {
 					if (!cn.data.contains(name.value)) {
 						if (opt) return;
