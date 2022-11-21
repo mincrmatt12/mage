@@ -3,3 +3,5 @@ build/
 *.out
 compile_commands.json
 .cache/
+
+test*
