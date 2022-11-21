@@ -228,5 +228,10 @@ int main() {
 		std::cout << "------------\n";
     }
 
-	mage::data::write_to_text(colnode, std::cout);
+	serz = mage::data::serializer();
+
+	for (const auto& x : entrs) serz.add_object(x.get());
+	mage::data::value_t colnode2 = serz.write_to();
+
+	mage::data::write_to_text(colnode2, std::cout);
 }

@@ -44,6 +44,12 @@ namespace mage::data {
 				}
 			}
 
+			inline void save(const Params& p, node& cn, serializer &s) const {
+				using ::mage::data::to_value_t;
+
+				cn.data[name.value] = to_value_t(p.*field, s);
+			}
+
 			static_string<FieldLen> name;
 			Field Params::* field;
 			bool opt = false;
@@ -68,7 +74,7 @@ namespace mage::data {
 
 				using ::mage::data::to_value_t;
 
-				((dat.data[x.name.value] = to_value_t(p.*(x.field), s)), ...);
+				(x.save(p, dat, s), ...);
 
 				return res;
 			}
