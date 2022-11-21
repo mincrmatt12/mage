@@ -19,8 +19,25 @@ namespace mage::data {
 			constexpr field_spec(const char (&str)[FieldLen], Field Params::* field) :
 				name(str), field(field) {}
 
+			constexpr field_spec(const char (&str)[FieldLen], Field Params::* field, bool opt) :
+				name(str), field(field), opt(opt) {}
+
+			void load(Params& p, const node& cn, serializer &s) const {
+				try {
+					if (!cn.data.contains(name.value)) {
+						if (opt) return;
+						throw format_error("missing value for field " + std::string(name.value));
+					}
+					from_value_t(p.*field, cn.data.at(name.value), s);
+				}
+				catch (const std::bad_variant_access& bve) {
+					throw format_error("wrong field type on " + std::string(name.value));
+				}
+			}
+
 			static_string<FieldLen> name;
 			Field Params::* field;
+			bool opt = false;
 		};
 
 		template<field_spec First, field_spec... Last>
@@ -46,15 +63,17 @@ namespace mage::data {
 			}
 
 			inline static void from_value_t(typename meta::param_kind& p, const value_t &vt, serializer &s) {
+				if (!vt.holds_subnode()) throw format_error("expecting container, got primitive");
 				const auto& dat = vt.as_subnode<node>();
 
 				using ::mage::data::from_value_t;
-				(from_value_t(p.*(x.field), dat.data.at(x.name.value), s), ...);
+				(x.load(p, dat, s), ...);
 			}
 		};
 	}
 
 #define POD_FIELD(f) ::mage::data::detail::field_spec(#f, &T::f)
+#define POD_OPT_FIELD(f) ::mage::data::detail::field_spec(#f, &T::f, true)
 #define MAKE_POD_FRIEND_LOADER(type, ...) \
 	friend ::mage::data::value_t to_value_t(const type& p, ::mage::data::serializer &s) { \
 		using T = type; \

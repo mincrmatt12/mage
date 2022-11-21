@@ -18,7 +18,6 @@ namespace mage::data {
 	};
 
 	template<typename Base, ref_policy RP>
-		requires std::is_polymorphic_v<Base>
 	struct ref {
 		friend ::mage::data::serializer;
 
@@ -74,10 +73,14 @@ namespace mage::data {
 	public:
 		void load_from(const collection_node& cn);
 		template<typename Base>
-			requires std::is_polymorphic_v<Base>
 		void add_object(Base *b) {
 			if (address_aliases.contains(reinterpret_cast<uintptr_t>(b))) return; // already processed
-			register_new_object(dynamic_cast<void *>(b), typeid(*b));
+			if constexpr (std::is_polymorphic_v<Base>) {
+				register_new_object(dynamic_cast<void *>(b), typeid(*b));
+			}
+			else {
+				register_new_object(static_cast<void *>(b), typeid(Base));
+			}
 		}
 		collection_node write_to();
 		template<typename Base, typename Func>
@@ -118,8 +121,13 @@ namespace mage::data {
 			auto address = reinterpret_cast<uintptr_t>(r.tosave.get());
 			// If we can already find a record for this object, return it now
 			if (address_aliases.contains(address)) return address_aliases.at(address);
-			// Otherwise, we have to find the dynamic schema type and register a lot of stuff.
-			return register_new_object(dynamic_cast<void *>(r.tosave.get()), typeid(*r.tosave));
+			if constexpr (std::is_polymorphic_v<Base>) {
+				// Otherwise, we have to find the dynamic schema type and register a lot of stuff.
+				return register_new_object(dynamic_cast<void *>(r.tosave.get()), typeid(*r.tosave));
+			}
+			else {
+				return register_new_object(static_cast<void *>(r.tosave.get()), typeid(Base));
+			}
 		}
 	};
 
@@ -155,6 +163,25 @@ namespace mage::data {
 		}
 		else {
 			r = ref<Base, RP>{};
+		}
+	}
+
+	// Vectors
+	template<typename X>
+	inline value_t to_value_t(const std::vector<X>& xs, serializer& s) {
+		auto res = value_t::new_array();
+		auto& arr = res.as_subnode<collection_node>();
+		arr.data.reserve(xs.size());
+		for (const auto& x : xs) arr.data.push_back(to_value_t(x, s));
+		return res;
+	}
+
+	template<typename X>
+	inline void from_value_t(std::vector<X>& xs, const value_t& v, serializer& s) {
+		auto& arr = v.as_subnode<collection_node>();
+		xs.resize(arr.data.size());
+		for (size_t i = 0; i < arr.data.size(); ++i) {
+			from_value_t(xs[i], arr.data[i], s);
 		}
 	}
 }

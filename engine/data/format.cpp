@@ -24,9 +24,9 @@ namespace mage::data {
 	}
 
 	const schema_base& lookup_schema_for(const std::string& type_name) {
-		return lookup_schema_for(*get_schema_registry().name_map[type_name]);
+		return lookup_schema_for(*get_schema_registry().name_map.at(type_name));
 	}
 	const schema_base& lookup_schema_for(const std::type_info& ti) {
-		return *get_schema_registry().schema_map[&ti];
+		return *get_schema_registry().schema_map.at(&ti);
 	}
 }

@@ -1,6 +1,7 @@
 #include "data/format.h"
 #include "data/pod.h"
 #include "data/binary.h"
+#include "data/plain.h"
 #include <iostream>
 #include <fstream>
 
@@ -53,7 +54,10 @@ struct RendA : Renderer, mage::data::serializable<RendA, Renderer> {
 		return std::make_shared<RendA>(p);
 	}
 
-	int get_code() override {return 2;}
+	int get_code() override {
+		std::cout << renderer_params.filename << "\n";
+		return 2;
+	}
 };
 
 static auto rend_a_renderer = mage::data::register_serializable<RendA, Renderer>("game::RendA");
@@ -88,7 +92,9 @@ struct CompA : Component, Renderer, mage::data::serializable<CompA, Component, R
 		return x.a;
 	}
 
-	int get_code() override { return 1; }
+	int get_code() override { 
+		return 1; 
+	}
 };
 
 static auto comp_a_component = mage::data::register_serializable<CompA, Component, Renderer>("game::CompA");
@@ -138,45 +144,89 @@ struct CompB : Component, mage::data::serializable<CompB, Component> {
 
 static auto comp_b_component = mage::data::register_serializable<CompB, Component>("game::CompB");
 
+struct Entity : mage::data::serializable<Entity> {
+	struct params_t : mage::data::params_base {
+		Vec pos{};
+		std::vector<mage::data::shared_ref<Component>> components;
+
+		params_t() {}
+
+		MAKE_POD_FRIEND_LOADER(params_t,
+			POD_FIELD(pos),
+			POD_FIELD(components)
+		);
+	};
+
+	Vec pos;
+	std::vector<std::shared_ptr<Component>> components;
+
+	Entity(Vec position) : pos(position) {}
+	void attach(const std::shared_ptr<Component> &c) {
+		components.push_back(c);
+	}
+
+	static std::shared_ptr<Entity> create_from_params(params_t&& p, mage::data::serializer& s) {
+		auto res = std::make_shared<Entity>(p.pos);
+		for (auto& x : p.components) res->attach(s.resolve_reference(x));
+		return res;
+	}
+
+	std::unique_ptr<mage::data::params_base> serialize(mage::data::serializer &s) const override {
+		auto y = std::make_unique<params_t>();
+		y->pos = pos;
+		for (const auto& x : components) y->components.push_back(x);
+		return y;
+	}
+};
+
+static auto entity_ = mage::data::register_serializable<Entity>("Entity");
+
 int main() {
-   auto compa = std::make_shared<CompA>(CompA::params_t {
-   	3, true
-   });
+   //auto compa = std::make_shared<CompA>(CompA::params_t {
+   //	3, true
+   //});
 
-   auto renderer2 = std::make_shared<RendA>(RendA::params_t {
-   	"asdf",
-   	3, 4,
-   	6.2
-   });
+   //auto renderer2 = std::make_shared<RendA>(RendA::params_t {
+   //	"asdf",
+   //	3, 4,
+   //	6.2
+   //});
 
-   auto compb1 = CompB(CompB::params_t {123, false});
-   auto compb2 = CompB(CompB::params_t {456, true});
+   //auto compb1 = CompB(CompB::params_t {123, false});
+   //auto compb2 = CompB(CompB::params_t {456, true});
 
-   compb1.subrend = compa;
-   compb2.subcomp = compa;
-   compb2.subrend = renderer2;
+   //compb1.subrend = compa;
+   //compb2.subcomp = compa;
+   //compb2.subrend = renderer2;
 
-   auto serz = mage::data::serializer();
-   serz.add_object<Component>(compa.get());
-   serz.add_object<Component>(&compb1);
-   serz.add_object<Component>(&compb2);
-   auto res = serz.write_to();
+   //auto serz = mage::data::serializer();
+   //serz.add_object<Component>(compa.get());
+   //serz.add_object<Component>(&compb1);
+   //serz.add_object<Component>(&compb2);
+   //auto res = serz.write_to();
 
    //std::ofstream of("test2.bin", std::ios::binary | std::ios::out);
    //auto as_value = mage::data::value_t(std::make_unique<mage::data::collection_node>(std::move(res)));
 
    //mage::data::write_to_stream(as_value, of);
 
-   //  std::ifstream ifs{"test2.bin"};
-   //  auto colnode = mage::data::read_from_stream(std::istreambuf_iterator<char>(ifs), std::istreambuf_iterator<char>());
+    std::ifstream ifs{"test"};
+    auto colnode = mage::data::read_from_text(ifs);
 
-   //  auto serz = mage::data::serializer();
-   //  serz.load_from(colnode.as_subnode<mage::data::collection_node>());
+    auto serz = mage::data::serializer();
+    serz.load_from(colnode.as_subnode<mage::data::collection_node>());
 
-   //  std::vector<std::shared_ptr<Component>> components;
-   //  serz.for_all_loaded<Component>([&](const auto& x){components.push_back(x);});
+    std::vector<std::shared_ptr<Entity>> entrs;
+    serz.for_all_loaded<Entity>([&](const auto& x){entrs.push_back(x);});
 
-   //  for (auto& x : components) {
-   //  	std::cout << "weight: " << x->get_weight() << "\n";
-   //  }
+    for (auto& y : entrs) {
+		std::cout << "---- ent ---\n";
+		std::cout << y->pos.x << " " << y->pos.y << "\n";
+		for (auto& x : y->components) {
+			std::cout << "weight: " << x->get_weight() << "\n";
+		}
+		std::cout << "------------\n";
+    }
+
+	mage::data::write_to_text(colnode, std::cout);
 }

@@ -33,6 +33,7 @@ namespace mage::data {
 		// This only functions properly on pointers returned from resolve_object
 
 		bool is_in_registry(const std::type_info& x) const {
+			if (x == get_type()) return true;
 			for (size_t i = 0; i < number_of_bases(); ++i) if (x == get_base_type(i)) return true;
 			return false;
 		}
@@ -94,8 +95,9 @@ namespace mage::data {
 
 			uintptr_t get_base_address(const void *object, const std::type_info &ti) const override {
 				const Obj * the_ptr = reinterpret_cast<const Obj *>(object);
+				if (ti == typeid(Obj)) return reinterpret_cast<uintptr_t>(the_ptr);
 				uintptr_t res = [&]<std::size_t ...p>(std::index_sequence<p...>) -> uintptr_t {
-					return (((ti == *bases[p]) ? reinterpret_cast<uintptr_t>(static_cast<const Bases *>(the_ptr)) : 0) + ...);
+					return (((ti == *bases[p]) ? reinterpret_cast<uintptr_t>(static_cast<const Bases *>(the_ptr)) : 0) + ... + 0);
 				}(std::index_sequence_for<Bases...>{});
 				if (!res) throw format_error("invalid type_info not in bases");
 				return res;
@@ -106,7 +108,7 @@ namespace mage::data {
 			}
 
 			std::unique_ptr<params_base> load_params(const value_t &v, serializer &s) const override {
-				static_assert(detail::implements_serializable_statics<Obj>);
+				static_assert(detail::implements_serializable_statics<Obj>, "Serializable interface not satisfied; does create_from_params and params_t exist?");
 				using ::mage::data::from_value_t;
 				using params_t = typename Obj::params_t;
 				auto res = std::make_unique<params_t>();

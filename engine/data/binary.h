@@ -100,6 +100,8 @@ namespace mage::data {
 							}
 							return res;
 						}
+					default:
+						throw format_error("Invalid type code");
 				}
 			}
 		private:

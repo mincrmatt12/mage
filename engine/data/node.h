@@ -53,6 +53,9 @@ namespace mage::data {
 			if (!_validate()) throw std::runtime_error("cannot create null subnode pointer");
 		}
 
+		template<detail::is_node T>
+		value_t(T&& t) : detail::basic_value_t(std::make_unique<T>(std::move(t))) {}
+
 		auto& as_visitable() {
 			return static_cast<detail::basic_value_t &>(*this);
 		}
@@ -91,6 +94,11 @@ namespace mage::data {
 
 		bool holds_subnode() const {
 			return std::visit([](const auto& x){ return detail::is_node_ptr<std::decay_t<decltype(x)>>; }, as_visitable());
+		}
+
+		template<detail::is_node T>
+		bool holds_subnode_of() const {
+			return std::visit([](const auto& x){ return std::is_same_v<std::unique_ptr<T>, std::decay_t<decltype(x)>>; }, as_visitable());
 		}
 
 		template<detail::is_node Result>
