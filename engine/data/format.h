@@ -145,12 +145,7 @@ namespace mage::data {
 			uintptr_t get_base_address(const void *object, const std::type_info &ti) const override {
 				const Obj * the_ptr = reinterpret_cast<const Obj *>(object); // object must by precondition be pointing at Obj
 				if (ti == typeid(Obj)) return reinterpret_cast<uintptr_t>(the_ptr); // allow using object as its own type (for nonpolymorphic serializables)
-				uintptr_t res = [&]<std::size_t ...p>(std::index_sequence<p...>) -> uintptr_t {
-					return (((ti == *bases[p]) ? reinterpret_cast<uintptr_t>(static_cast<const Bases *>(the_ptr)) : 0) + ... + 0);
-				}(std::index_sequence_for<Bases...>{}); // This ridiculuous expression iterates over the bases array with a compile-time unrolled
-														// loop and selects the correct one. Addition is used because at most one of these
-														// should be equal to ti and since we're returning addresses not pointers we can just
-														// sum all of the mostly-zero entries to get the correct one.
+				uintptr_t res = (((ti == typeid(Bases)) ? reinterpret_cast<uintptr_t>(static_cast<const Bases *>(the_ptr)) : 0) + ... + 0);
 				if (!res) throw format_error("invalid type_info not in bases"); // If none of the entries matched, the sum will be zero and so
 																				// we should throw because the given base isn't supported.
 				return res;
