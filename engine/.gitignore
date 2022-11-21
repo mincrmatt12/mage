@@ -1,0 +1,5 @@
+build/
+.gdb_history
+*.out
+compile_commands.json
+.cache/

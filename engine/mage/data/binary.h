@@ -85,7 +85,7 @@ namespace mage::data {
 							auto res = value_t::new_compound();
 							auto& comp = res.as_subnode<node>();
 							comp.data.reserve(length);
-							for (auto i = 0; i < length; ++i) {
+							for (size_t i = 0; i < length; ++i) {
 								auto&& k = get_string();
 								auto&& v = read_value();
 								comp.data.emplace(std::move(k), std::move(v));
@@ -107,7 +107,7 @@ namespace mage::data {
 							auto res = value_t::new_array();
 							auto& comp = res.as_subnode<collection_node>();
 							comp.data.reserve(length);
-							for (auto i = 0; i < length; ++i) {
+							for (size_t i = 0; i < length; ++i) {
 								comp.data.push_back(read_value());
 							}
 							return res;

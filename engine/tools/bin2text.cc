@@ -1,5 +1,5 @@
-#include "../data/plain.h"
-#include "../data/binary.h"
+#include <mage/data/plain.h>
+#include <mage/data/binary.h>
 #include <fstream>
 
 using namespace mage::data;
