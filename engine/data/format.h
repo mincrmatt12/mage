@@ -2,6 +2,7 @@
 
 #include <memory>
 #include <concepts>
+#include <typeindex>
 #include "node.h"
 #include "serializer.h"
 
@@ -63,8 +64,8 @@ namespace mage::data {
 			friend const schema_base& ::mage::data::lookup_schema_for(const std::string& type_name);
 			friend const schema_base& ::mage::data::lookup_schema_for(const std::type_info& type_id);
 		private:
-			std::unordered_map<std::string, const std::type_info*> name_map;
-			std::unordered_map<const std::type_info*, std::unique_ptr<schema_base>> schema_map;
+			std::unordered_map<std::string, std::type_index> name_map;
+			std::unordered_map<std::type_index, std::unique_ptr<schema_base>> schema_map;
 
 			static schema_registry& get_schema_registry();
 
