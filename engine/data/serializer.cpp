@@ -1,0 +1,82 @@
+#include "serializer.h"
+#include "format.h"
+#include <unordered_set>
+#include <deque>
+
+namespace mage::data {
+	void * serializer::record::get_adjusted_pointer_for(const std::type_info& ti) {
+		return reinterpret_cast<void *>(resolved_schema->get_base_address(loaded.get(), ti));
+	}
+
+	bool serializer::record::holds_pointer_of(const std::type_info &ti) {
+		return resolved_schema->is_in_registry(ti);
+	}
+
+	size_t serializer::register_new_object(const void * mda, const std::type_info& ti) {
+		size_t idx = records.size() + 1;
+		file_order.push_front(idx);
+		records[idx].resolved_schema = &lookup_schema_for(ti);
+		records[idx].params = records[idx].resolved_schema->create_params(mda, *this);
+
+		address_aliases[reinterpret_cast<uintptr_t>(mda)] = idx;
+		for (size_t i = 0; i < records[idx].resolved_schema->number_of_bases(); ++i) {
+			address_aliases[records[idx].resolved_schema->get_base_address(mda, records[idx].resolved_schema->get_base_type(i))] = idx;
+		}
+
+		return idx;
+	}
+
+	void serializer::load_typed_object(const object_node& on) {
+		file_order.push_back(on.key);
+		auto& record = records[on.key];
+		// First, find the object type
+		record.resolved_schema = &lookup_schema_for(on.type_name);
+		// Next, resolve the parameters
+		record.params = record.resolved_schema->load_params(on.data, *this);
+	}
+
+	void serializer::load_from(const collection_node& cn) {
+		for (const auto& on : cn.data) {
+			if (auto p = std::get_if<std::unique_ptr<object_node>>(&on); p) {
+				load_typed_object(**p);
+			}
+			else throw format_error("serializer tried to load non object node type");
+		}
+
+		// Actually instantiate everything in file order.
+		for (size_t idx : file_order) {
+			records[idx].loaded = records[idx].resolved_schema->resolve_object(std::move(records[idx].params), *this);
+		}
+	}
+
+	collection_node serializer::write_to() {
+		collection_node res;
+
+		std::unordered_set<size_t> processed_records{};
+
+		while (processed_records.size() != records.size()) {
+			std::vector<size_t> to_process{};
+			for (const auto& [k, _] : records) {
+				if (processed_records.contains(k)) continue;
+				to_process.push_back(k);
+			}
+			for (const auto& k : to_process) {
+				processed_records.insert(k);
+				auto& record = records.at(k);
+				record.saved = std::make_unique<value_t>(record.resolved_schema->store_params(std::move(record.params), *this));
+			}
+		}
+		
+		for (size_t idx : file_order) {
+			auto on = value_t::new_object();
+			auto& obj = on.as_subnode<object_node>();
+			auto& record = records.at(idx);
+			obj.type_name = record.resolved_schema->name;
+			obj.key = idx;
+			obj.data = std::move(*record.saved);
+			res.data.emplace_back(std::move(on));
+		}
+
+		return res;
+	}
+}

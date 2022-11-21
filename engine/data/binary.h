@@ -1,0 +1,196 @@
+#pragma once
+
+#include "node.h"
+#include <bit>
+#include <cstring>
+#include <ostream>
+
+namespace mage::data {
+	namespace detail {
+		enum type_code : uint8_t {
+			TypeNull = 0,
+			TypeInt = 1,
+			TypeDouble = 2,
+			TypeBool = 3,
+			TypeStr = 4,
+			TypeRef = 5,
+			TypeComp = 6,
+			TypeObj = 7,
+			TypeColl = 8
+		};
+
+		template<std::input_iterator I, std::sentinel_for<I> S>
+			requires std::convertible_to<std::iter_value_t<I>, char>
+		struct reader {
+			reader(I pos, S end) : pos(pos), end(end) {}
+
+			void fill(size_t N, std::byte * buf) {
+				while (N--) {
+					if (pos == end) throw format_error("EOF while reading bytes");
+					*buf++ = static_cast<std::byte>(*pos++);
+				}
+			}
+
+			template<typename T>
+				requires std::integral<T> || std::floating_point<T>
+			T get_primitive() {
+				std::byte raw[sizeof(T)]{};
+				fill(sizeof(T), raw);
+				if (std::endian::native == std::endian::big) std::reverse(raw, raw + sizeof(T));
+				T res;
+				std::memcpy(&res, raw, sizeof(T));
+				return res;
+			}
+
+			std::string get_string() {
+				auto length = get_primitive<uint64_t>();
+				std::string result; result.reserve(length);
+				while (length--) {
+					if (pos == end) throw format_error("EOF in string");
+					result.push_back(static_cast<char>(*pos++));
+				}
+				return result;
+			}
+
+			value_t read_value() {
+				type_code tc = static_cast<type_code>(get_primitive<uint8_t>());
+				switch (tc) {
+					case TypeNull:
+						return value_t{};
+					case TypeInt:
+						return value_t{get_primitive<int64_t>()};
+					case TypeDouble:
+						return value_t{get_primitive<double>()};
+					case TypeBool:
+						return value_t{get_primitive<uint8_t>() == 1};
+					case TypeStr:
+						return value_t{get_string()};
+					case TypeRef:
+						return value_t{ref_t{get_primitive<uint64_t>()}};
+					case TypeComp:
+						{
+							auto length = get_primitive<uint64_t>();
+							auto res = value_t::new_compound();
+							auto& comp = res.as_subnode<node>();
+							comp.data.reserve(length);
+							for (auto i = 0; i < length; ++i) {
+								auto&& k = get_string();
+								auto&& v = read_value();
+								comp.data.emplace(std::move(k), std::move(v));
+							}
+							return res;
+						}
+					case TypeObj:
+						{
+							auto res = value_t::new_object();
+							auto& obj = res.as_subnode<object_node>();
+							obj.key = get_primitive<uint64_t>();
+							obj.type_name = get_string();
+							obj.data = read_value();
+							return res;
+						}
+					case TypeColl:
+						{
+							auto length = get_primitive<uint64_t>();
+							auto res = value_t::new_array();
+							auto& comp = res.as_subnode<collection_node>();
+							comp.data.reserve(length);
+							for (auto i = 0; i < length; ++i) {
+								comp.data.push_back(read_value());
+							}
+							return res;
+						}
+				}
+			}
+		private:
+			I pos;
+			S end;
+		};
+
+		struct writer {
+			writer(std::ostream& os) : pos(os) {}
+
+			void fill(size_t N, const std::byte * buf) {
+				pos.write(reinterpret_cast<const char *>(buf), N);
+			}
+
+			template<typename T>
+				requires std::integral<T> || std::floating_point<T>
+			void store_primitive(T x) {
+				std::byte raw[sizeof(T)]{};
+				std::memcpy(raw, &x, sizeof(T));
+				if (std::endian::native == std::endian::big) std::reverse(raw, raw + sizeof(T));
+				fill(sizeof(T), raw);
+			}
+
+			void store_string(const std::string& s) {
+				store_primitive<uint64_t>(s.size());
+				pos.write(s.data(), s.size());
+			}
+
+			void store_tc(type_code tc) {
+				store_primitive<uint8_t>(static_cast<uint8_t>(tc));
+			}
+
+			void write_value(const value_t& vt) {
+				std::visit([&]<typename T>(const T& x){
+					if constexpr (std::is_same_v<T, std::monostate>) {
+						store_tc(TypeNull);
+					}
+					else if constexpr (std::is_same_v<T, int64_t> || std::is_same_v<T, double>) {
+						store_tc(std::is_same_v<T, int64_t> ? TypeInt : TypeDouble);
+						store_primitive(x);
+					}
+					else if constexpr (std::is_same_v<T, bool>) {
+						store_tc(TypeBool);
+						store_primitive<uint8_t>(x == true ? 1 : 0);
+					}
+					else if constexpr (std::is_same_v<T, std::string>) {
+						store_tc(TypeStr);
+						store_string(x);
+					}
+					else if constexpr (std::is_same_v<T, ref_t>) {
+						store_tc(TypeRef);
+						store_primitive<uint64_t>(x.key);
+					}
+					else if constexpr (std::is_same_v<T, std::unique_ptr<node>>) {
+						store_tc(TypeComp);
+						const node& comp = *x;
+						store_primitive<uint64_t>(comp.data.size());
+						for (const auto& [key, val] : comp.data) {
+							store_string(key);
+							write_value(val);
+						}
+					}
+					else if constexpr (std::is_same_v<T, std::unique_ptr<object_node>>) {
+						store_tc(TypeObj);
+						const object_node& ob = *x;
+						store_primitive<uint64_t>(ob.key);
+						store_string(ob.type_name);
+						write_value(ob.data);
+					}
+					else if constexpr (std::is_same_v<T, std::unique_ptr<collection_node>>) {
+						store_tc(TypeColl);
+						const collection_node& coll = *x;
+						store_primitive<uint64_t>(coll.data.size());
+						for (const auto& v : coll.data) {
+							write_value(v);
+						}
+					}
+				}, vt.as_visitable());
+			}
+		private:
+			std::ostream &pos;
+		};
+	}
+
+	template<std::input_iterator I, std::sentinel_for<I> S>
+		requires std::convertible_to<std::iter_value_t<I>, char>
+	value_t read_from_stream(I begin, S end) {
+		return detail::reader(begin, end).read_value();
+	}
+
+	inline void write_to_stream(const value_t& v, std::ostream& os) {
+		return detail::writer(os).write_value(v);
+	}
+}
