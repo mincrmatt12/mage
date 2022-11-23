@@ -38,6 +38,8 @@ define ADD_MODULE_LIB
 $(ENGINE_BUILD_DIR)/libmage${1}.a: $$(filter $(ENGINE_BUILD_DIR)/${1}/%.o,$(ENGINE_OBJECTS))
 	echo AR libmage${1}.a
 	$(AR) rcs $$@ $$^
+
+ENGINE_LIB_${1} := $(ENGINE_BUILD_DIR)/libmage${1}.a
 endef
 
 $(foreach mod,$(ENGINE_MODULES),$(eval $(call ADD_MODULE_LIB,$(mod))))
@@ -48,7 +50,7 @@ $(ENGINE_OBJECTS): $(ENGINE_BUILD_DIR)/%.o: $(ENGINE_SRC_DIR)/%.cc
 
 $(ENGINE_OBJECTS) $(ENGINE_LIBS): | $(ENGINE_BUILD_DIR)
 
-$(ENGINE_BUILD_DIR):
+$(ENGINE_BUILD_DIR): $(ENGINE_DIR)/engine.mk
 	mkdir -p $(addprefix $(ENGINE_BUILD_DIR)/,$(ENGINE_MODULES))
 
 -include $(ENGINE_DEPS)
@@ -64,17 +66,46 @@ $(ENGINE_TOOL_DIR):
 ENGINE_TOOLS := $(addprefix $(ENGINE_TOOL_DIR)/,$(ENGINE_TOOL_SRCS:.cc=))
 ENGINE_TOOL_DEPS := $(ENGINE_TOOLS:=.d)
 
-$(ENGINE_TOOLS): $(ENGINE_TOOL_DIR)/%: $(ENGINE_DIR)/tools/%.cc $(ENGINE_LIBS) | $(ENGINE_TOOL_DIR)
-	echo TOOL $*
-	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $< $(ENGINE_LIBS)
+define ADD_ENGINE_TOOL
+ENGINE_TOOL_${1} := $(ENGINE_TOOL_DIR)/${1}
+ENGINE_TOOL_${1}_LIBS := $(foreach lib,${2},$$(ENGINE_LIB_$(lib)))
+
+$$(ENGINE_TOOL_${1}): $(ENGINE_DIR)/tools/${1}.cc $$(ENGINE_TOOL_${1}_LIBS) | $(ENGINE_TOOL_DIR)
+	echo TOOL ${1}
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $$@ $$< $$(ENGINE_TOOL_${1}_LIBS)
+endef
+
+$(eval $(call ADD_ENGINE_TOOL,bin2text,data))
 
 -include $(ENGINE_TOOL_DEPS)
 
+ENGINE_TEST_SRCS := $(wildcard $(ENGINE_DIR)/tests/*.cc)
+ENGINE_TEST_SRCS := $(foreach src,$(ENGINE_TEST_SRCS),$(patsubst $(ENGINE_DIR)/tests/%,%,$(src)))
+
+ENGINE_TEST_DIR := $(ENGINE_BUILD_DIR)/tests
+
+$(ENGINE_TEST_DIR):
+	mkdir -p $(ENGINE_TEST_DIR)
+
+ENGINE_TESTS := $(addprefix $(ENGINE_TEST_DIR)/,$(ENGINE_TEST_SRCS:.cc=))
+ENGINE_TEST_DEPS := $(ENGINE_TESTS:=.d)
+
+define ADD_ENGINE_TEST
+ENGINE_TEST_${1} := $(ENGINE_TEST_DIR)/${1}
+ENGINE_TEST_${1}_LIBS := $(foreach lib,${2},$$(ENGINE_LIB_$(lib)))
+
+$$(ENGINE_TEST_${1}): $(ENGINE_DIR)/tests/${1}.cc $$(ENGINE_TEST_${1}_LIBS) | $(ENGINE_TEST_DIR)
+	echo TEST ${1}
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $$@ $$< $$(ENGINE_TEST_${1}_LIBS)
+endef
+
+$(eval $(call ADD_ENGINE_TEST,datatest,data))
+
+-include $(ENGINE_TEST_DEPS)
+
 mage-all: $(ENGINE_LIBS) $(ENGINE_TOOLS)
+mage-test: $(ENGINE_TESTS)
 mage-clean:
 	rm -r $(ENGINE_BUILD_DIR)
 
-# Helper defs for tool names
-ENGINE_BIN2TEXT := $(ENGINE_TOOL_DIR)/bin2text
-
-.PHONY: mage-all mage-clean
+.PHONY: mage-all mage-clean mage-test

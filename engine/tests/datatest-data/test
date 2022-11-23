@@ -1,0 +1,52 @@
+#1 = game::CompA {
+	a = 3,
+	b = true,
+	pos = {
+		x = 3,
+		y = 4
+	}
+}
+
+#5 = game::CompA {
+	a = 4,
+	b = false,
+	pos = {
+		x = 3,
+		y = 4
+	}
+}
+
+#2 = game::RendA {
+	filename = "this\" is\na test",
+	width = 4,
+	height = 6,
+	scale = 0.56
+}
+
+#3 = game::CompB {
+	a = 123,
+	b = false,
+	additional = null,
+	rend = @1
+}
+
+#4 = game::CompB {
+	a = 456,
+	b = true,
+	additional = @5,
+	rend = @2
+}
+
+#10 = Entity {
+	pos = {x = 3, y = 4},
+	components = [
+		@5, @4
+	]
+}
+
+#11 = Entity {
+	pos = {x = 2, y = 8},
+	components = [
+		@3
+	]
+}
