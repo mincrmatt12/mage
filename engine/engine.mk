@@ -21,7 +21,7 @@ ENGINE_BUILD_DIR := $(ENGINE_DIR)/build
 ENGINE_SRC_DIR := $(ENGINE_DIR)/mage
 
 # Initialize globals
-ENGINE_MODULES := data entity event ui draw
+ENGINE_MODULES := data entity event ui draw math
 ENGINE_MODULE_PATHS := $(foreach dir,$(addprefix $(ENGINE_SRC_DIR)/,$(ENGINE_MODULES)),$(realpath $(dir)))
 
 ENGINE_SRCS := $(foreach mod,$(ENGINE_MODULE_PATHS),$(wildcard $(mod)/*.cc))

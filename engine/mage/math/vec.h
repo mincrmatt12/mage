@@ -3,27 +3,69 @@
 #include <type_traits>
 #include <mage/data/pod.h>
 #include <compare>
+#include <numeric>
+#include <cmath>
 
 namespace mage::math {
-	struct vec2 {
-		double x, y;
+	template<typename I>
+		requires std::is_arithmetic_v<I>
+	struct tvec2 {
+		I x{}, y{};
 
-		MAKE_POD_FRIEND_LOADER(vec2,
+		MAKE_POD_FRIEND_LOADER(tvec2<I>,
 			POD_FIELD(x), POD_FIELD(y)
 		);
 
-		auto operator<=>(const vec2& other) const noexcept {
+		tvec2() {}
+		tvec2(I i) : x(i), y(i) {}
+		tvec2(I x, I y) : x(x), y(y) {}
+		template<typename J>
+		tvec2(const tvec2<J> &other) : 
+			x(other.x), y(other.y) {}
+
+		template<typename J>
+		operator tvec2<J>() const noexcept {
+			return {x, y};
+		}
+
+		// Lexicographic sort (useful for letting vec2 be a container key)
+		auto operator<=>(const tvec2& other) const noexcept {
 			return std::tie(x, y) <=> std::tie(other.x, other.y);
 		}
 
-#define op(O) vec2  operator O   (const vec2& o) const noexcept { return {x O o.x, y O o.y}; } \
-			  vec2& operator O##=(const vec2& o)       noexcept { x = x O o.x; y = y O o.y; return *this; }
-
+		// Operators
+#define op(O) tvec2  operator O   (const tvec2& o) const noexcept { return {x O o.x, y O o.y}; } \
+			  tvec2& operator O##=(const tvec2& o)       noexcept { x = x O o.x; y = y O o.y; return *this; }
 		op(+);
 		op(-);
 		op(*);
 		op(/);
-		
+#undef op
+#define op(O) tvec2 operator O   (I o) const noexcept { return {x O o, y O y}; } \
+			  tvec2 operator O##=(I o)       noexcept { x = x O o; y = y O o; return *this; }
 
+		op(/);
+		op(*);
+		friend tvec2 operator*(I a, const tvec2& b) noexcept { return {b.x * a, b.y * a}; }
+#undef op
+
+		// Compute euclidean length of vector.
+		double length() const noexcept {
+			return std::sqrt(x*x + y*y);
+		}
+
+		tvec2 normalize() const noexcept {
+			static_assert(std::floating_point<I>, "normalize only works with floating-type vectors");
+			auto l = length();
+			if (!l) return {};
+			return (*this) / l;
+		}
+
+		I dot(const tvec2& other) const noexcept {
+			return x*other.x + y*other.y;
+		}
 	};
+
+	using vec2  = tvec2<double>;
+	using ivec2 = tvec2<int>;
 }
