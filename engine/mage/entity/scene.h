@@ -5,9 +5,12 @@
 #include <vector>
 
 namespace mage::entity {
-	struct base_scene {
+	struct scene {
 		void run();
-		
+
+		static scene& get_active_scene() {
+			return *active_scene;
+		}
 	protected:
 		template<std::derived_from<game_system> System, typename ...Args>
 		game_system& attach_system(Args&& ...args) {
@@ -28,6 +31,6 @@ namespace mage::entity {
 		std::map<std::type_index, std::unique_ptr<game_system>> systems;
 		std::vector<std::shared_ptr<entity>> entities;
 
-		static base_scene * active_scene;
+		static scene * active_scene;
 	};
 }

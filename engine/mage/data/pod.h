@@ -100,16 +100,16 @@ namespace mage::data {
 	// inside the declaration of params_t.
 #define MAKE_POD_FRIEND_LOADER(type, ...) \
 	friend ::mage::data::value_t to_value_t(const type& p, ::mage::data::serializer &s) { \
-		using T = type; \
+		using POD_T = type; \
 		return ::mage::data::detail::pod_loader<__VA_ARGS__>::to_value_t(p, s); \
 	} \
 	friend void from_value_t(type& p, const ::mage::data::value_t& vt, ::mage::data::serializer& s) { \
-		using T = type; \
+		using POD_T = type; \
 		::mage::data::detail::pod_loader<__VA_ARGS__>::from_value_t(p, vt, s); \
     }
 
 	// Declare the given field name as a mandatory field
-#define POD_FIELD(f) ::mage::data::detail::field_spec(#f, &T::f)
+#define POD_FIELD(f) ::mage::data::detail::field_spec(#f, &POD_T::f)
 	// Declare the given field name as an optional field
-#define POD_OPT_FIELD(f) ::mage::data::detail::field_spec(#f, &T::f, true)
+#define POD_OPT_FIELD(f) ::mage::data::detail::field_spec(#f, &POD_T::f, true)
 }

@@ -6,15 +6,15 @@
 #include <concepts>
 
 namespace mage::entity {
-	struct base_scene;
+	struct scene;
 
 	struct game_system {
 		virtual ~game_system() {};
-		game_system(base_scene& parent) : parent(parent) {}
+		game_system(scene& parent) : parent(parent) {}
 
 	protected:
 		virtual void on_attach() = 0;
 
-		base_scene& parent;
+		scene& parent;
 	};
 }
