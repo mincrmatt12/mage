@@ -24,8 +24,8 @@ namespace mage::event {
 		const Index index;
 	};
 
-	template<typename T, typename U>
-	concept indexed_event_by = std::derived_from<T, indexed_event_base<U>>;
+	template<typename T>
+	concept indexed_event = requires {typename T::index_type;} && std::derived_from<T, indexed_event_base<typename T::index_type>>;
 
 	template<typename T>
 	concept event = std::derived_from<T, event_base>;
