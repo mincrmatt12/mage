@@ -15,7 +15,7 @@ ENGINE_DIR := $(realpath $(ENGINE_DIR))
 # Global compile flags
 LDFLAGS += -g
 CXXFLAGS += -std=c++20 -MMD -Wall ${LDFLAGS}
-CXX ?= clang++
+CXX := clang++
 
 ENGINE_BUILD_DIR := $(ENGINE_DIR)/build
 ENGINE_SRC_DIR := $(ENGINE_DIR)/mage
