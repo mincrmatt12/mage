@@ -1,0 +1,33 @@
+#pragma once
+
+#include "system.h"
+#include "entity.h"
+#include <vector>
+
+namespace mage::entity {
+	struct base_scene {
+		void run();
+		
+	protected:
+		template<std::derived_from<game_system> System, typename ...Args>
+		game_system& attach_system(Args&& ...args) {
+			if (systems.contains(typeid(System))) throw std::range_error("duplicate system");
+			return *(systems[typeid(System)] = std::make_unique<System>(std::forward<Args>(args)...));
+		}
+
+		template<std::derived_from<game_system> System>
+		game_system& lookup_system() {
+			return *(systems.at(typeid(System)));
+		}
+
+		// Called every tick as part of the main tick generator loop -- should use UI instance to dispatch
+		// and draw all on-screen stuff / send input along.
+		virtual void loop() = 0;
+
+	private:
+		std::map<std::type_index, std::unique_ptr<game_system>> systems;
+		std::vector<std::shared_ptr<entity>> entities;
+
+		static base_scene * active_scene;
+	};
+}

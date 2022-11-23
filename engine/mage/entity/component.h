@@ -49,7 +49,14 @@ namespace mage::entity {
 		const std::type_info& nth_facet(size_t index) const {
 			return do_nth_facet(index);
 		}
+
+		void attach(std::weak_ptr<entity> new_parent);
+
 	protected:
+		std::weak_ptr<entity> parent;
+
+		virtual void on_attach() {};
+
 		virtual std::weak_ptr<facet_base> do_lookup_facet(const std::type_info& base_name) noexcept {
 			return {};
 		}
@@ -72,16 +79,6 @@ namespace mage::entity {
 
 		component& operator=(const component&) = default;
 		component& operator=(component&&) = default;
-	};
-
-	// A component that specifically acts on an entity.
-	struct entity_component : component {
-		void attach(std::weak_ptr<entity> new_parent);
-
-	protected:
-		virtual void on_attach() {};
-
-		std::weak_ptr<entity> parent;
 	};
 
 	// Components which provide facets should inherit from this instead of component directly, as it provides

@@ -2,5 +2,6 @@
 
 namespace mage::entity {
 	class entity {
+
 	};
 }
