@@ -81,10 +81,12 @@ namespace mage::entity {
 		component& operator=(component&&) = default;
 	};
 
+	template<typename T>
+	concept is_component = std::derived_from<T, component>;
+
 	// Components which provide facets should inherit from this instead of component directly, as it provides
 	// useful implementations of the methods to query facets from entity.
-	template<typename Base, facet... Facets>
-		requires std::derived_from<Base, component>
+	template<is_component Base, facet... Facets>
 	struct with_facets : Base, Facets... {
 	protected:
 		std::weak_ptr<facet_base> do_lookup_facet(const std::type_info& base_name) noexcept override {

@@ -11,16 +11,17 @@ namespace mage::entity {
 		static scene& get_active_scene() {
 			return *active_scene;
 		}
+
+		template<std::derived_from<game_system> System>
+		game_system& lookup_system() {
+			return *(systems.at(typeid(System)));
+		}
+
 	protected:
 		template<std::derived_from<game_system> System, typename ...Args>
 		game_system& attach_system(Args&& ...args) {
 			if (systems.contains(typeid(System))) throw std::range_error("duplicate system");
 			return *(systems[typeid(System)] = std::make_unique<System>(std::forward<Args>(args)...));
-		}
-
-		template<std::derived_from<game_system> System>
-		game_system& lookup_system() {
-			return *(systems.at(typeid(System)));
 		}
 
 		// Called every tick as part of the main tick generator loop -- should use UI instance to dispatch
