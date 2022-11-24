@@ -1,3 +1,5 @@
+#pragma once
+
 #include "node.h"
 #include "serializer.h"
 
@@ -104,6 +106,27 @@ namespace mage::data {
 		return ::mage::data::detail::pod_loader<__VA_ARGS__>::to_value_t(p, s); \
 	} \
 	friend void from_value_t(type& p, const ::mage::data::value_t& vt, ::mage::data::serializer& s) { \
+		using POD_T = type; \
+		::mage::data::detail::pod_loader<__VA_ARGS__>::from_value_t(p, vt, s); \
+    }
+
+	// Define free functions for use with ADL via to_value_t/from_value_t for the given type, using
+	// the given field specifications (from POD_FIELD or POD_OPT_FIELD).
+	//
+	// Used as
+	//
+	// MAKE_POD_LOADER(params_t,
+	// 	POS_FIELD(a), POD_FIELD(b), POD_OPT_FIELD(optional)
+	// )
+	//
+	// outside the declaration of params_t. Allows adding save/load functionality to types declared outside of 
+	// the engine/game code.
+#define MAKE_POD_LOADER(type, ...) \
+	inline ::mage::data::value_t to_value_t(const type& p, ::mage::data::serializer &s) { \
+		using POD_T = type; \
+		return ::mage::data::detail::pod_loader<__VA_ARGS__>::to_value_t(p, s); \
+	} \
+	inline void from_value_t(type& p, const ::mage::data::value_t& vt, ::mage::data::serializer& s) { \
 		using POD_T = type; \
 		::mage::data::detail::pod_loader<__VA_ARGS__>::from_value_t(p, vt, s); \
     }
