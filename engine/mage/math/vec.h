@@ -12,7 +12,9 @@ namespace mage::math {
 	struct tvec2 {
 		I x{}, y{};
 
-		MAKE_POD_FRIEND_LOADER(tvec2<I>,
+		// This will bug on GCC <= 11.2 due to issues in its implementation of class template argument deduction. We use
+		// clang though so this is staying as-is (it could be replaced with a manually written loader routine)
+		MAKE_POD_FRIEND_LOADER(tvec2,
 			POD_FIELD(x), POD_FIELD(y)
 		);
 

@@ -1,4 +1,5 @@
 #include "vec.h"
+#include <mage/data/pod.h>
 
 namespace mage::math {
 	struct aabb {
@@ -24,5 +25,10 @@ namespace mage::math {
 
 		// pos = min corner; siz == size
 		vec2 pos, siz;
+
+		MAKE_POD_FRIEND_LOADER(aabb,
+			POD_FIELD(pos),
+			POD_FIELD(siz)
+		);
 	};
 }
