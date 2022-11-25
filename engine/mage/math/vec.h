@@ -43,7 +43,7 @@ namespace mage::math {
 		op(*);
 		op(/);
 #undef op
-#define op(O) tvec2 operator O   (I o) const noexcept { return {x O o, y O y}; } \
+#define op(O) tvec2 operator O   (I o) const noexcept { return {x O o, y O o}; } \
 			  tvec2 operator O##=(I o)       noexcept { x = x O o; y = y O o; return *this; }
 
 		op(/);
@@ -70,4 +70,67 @@ namespace mage::math {
 
 	using vec2  = tvec2<double>;
 	using ivec2 = tvec2<int>;
+
+	struct vec3 {
+		double x{}, y{}, w{1};
+
+		MAKE_POD_FRIEND_LOADER(vec3,
+			POD_FIELD(x), POD_FIELD(y), POD_OPT_FIELD(w)
+		);
+
+		vec3() {}
+		vec3(double i) : x(i), y(i) {}
+		vec3(double x, double y) : x(x), y(y) {}
+		vec3(double x, double y, double w) : x(x), y(y), w(w) {}
+		template<typename J>
+		vec3(const tvec2<J> &other, double w=1) : 
+			x(other.x), y(other.y), w(w)  {}
+
+		template<typename J>
+		operator tvec2<J>() const noexcept {
+			return {x, y};
+		}
+
+		// Lexicographic sort (useful for letting vec3 be a container key)
+		auto operator<=>(const vec3& other) const noexcept {
+			return std::tie(x, y, w) <=> std::tie(other.x, other.y, other.w);
+		}
+
+		// Operators
+#define op(O) vec3  operator O   (const vec3& o) const noexcept { return {x O o.x, y O o.y, w O o.w}; } \
+			  vec3& operator O##=(const vec3& o)       noexcept { x = x O o.x; y = y O o.y; w = w O w; return *this; }
+		op(+);
+		op(-);
+		op(*);
+		op(/);
+#undef op
+#define op(O) vec3 operator O   (double o) const noexcept { return {x O o, y O o, w O o}; } \
+			  vec3 operator O##=(double o)       noexcept { x = x O o; y = y O o; w = w O o; return *this; }
+
+		op(/);
+		op(*);
+		friend vec3 operator*(double a, const vec3& b) noexcept { return {b.x * a, b.y * a, b.w * a}; }
+#undef op
+
+		// Compute euclidean length of vector.
+		double length() const noexcept {
+			return std::sqrt(x*x + y*y + w*w);
+		}
+
+		vec3 normalize() const noexcept {
+			static_assert(std::floating_point<double>, "normalize only works with floating-type vectors");
+			auto l = length();
+			if (!l) return {};
+			return (*this) / l;
+		}
+
+		vec3 normalize_homogenous() const noexcept {
+			static_assert(std::floating_point<double>, "normalize only works with floating-type vectors");
+			return vec3(vec2(*this).normalize(), w);
+		}
+
+		double dot(const vec3& other) const noexcept {
+			return x*other.x + y*other.y + w*other.w;
+		}
+	};
 }

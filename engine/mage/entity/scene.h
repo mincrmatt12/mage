@@ -4,6 +4,8 @@
 #include "entity.h"
 #include <vector>
 
+#include <mage/math/aabb.h>
+
 namespace mage::entity {
 	struct scene {
 		void run();
@@ -16,6 +18,8 @@ namespace mage::entity {
 		game_system& lookup_system() {
 			return *(systems.at(typeid(System)));
 		}
+
+		std::vector<entity *> get_entities_in_box(const math::aabb& box);
 
 	protected:
 		template<std::derived_from<game_system> System, typename ...Args>

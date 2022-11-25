@@ -1,3 +1,6 @@
+#pragma once
+
+#include "mage/math/mat.h"
 #include "vec.h"
 #include <mage/data/pod.h>
 
@@ -12,6 +15,8 @@ namespace mage::math {
 		vec2 min() const noexcept {return pos;}
 		vec2 max() const noexcept {return pos + siz;}
 		vec2 mid() const noexcept {return pos + siz / 2;}
+		vec2 top() const noexcept {return pos + vec2(0, siz.y);}
+		vec2 right() const noexcept {return pos + vec2(siz.x, 0);}
 
 		aabb& offset(const vec2 &off);
 		aabb& inflate(const vec2 &sz);
@@ -20,6 +25,7 @@ namespace mage::math {
 		bool inside(const aabb& o)   const noexcept;
 		bool overlaps(const aabb& o) const noexcept;
 
+		// Returns whether enlarge actually ocurred.
 		bool enlarge_to_contain(const aabb& o);
 		bool enlarge_to_contain(const vec2& pt);
 
@@ -30,5 +36,9 @@ namespace mage::math {
 			POD_FIELD(pos),
 			POD_FIELD(siz)
 		);
+
+		// Returns minimally sized bounding box containing the oriented bounding box
+		// obtained by transforming other with tr.
+		friend aabb operator*(const mat3& tr, const aabb& other);
 	};
 }

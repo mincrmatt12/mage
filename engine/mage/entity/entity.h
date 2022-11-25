@@ -1,5 +1,6 @@
 #pragma once
 
+#include "mage/math/mat.h"
 #include <mage/entity/component.h>
 #include <typeindex>
 #include <vector>
@@ -8,7 +9,6 @@
 
 namespace mage::entity {
 	struct entity {
-		
 		// Given some component type Component, return an arbitrary component of that type registered on this entity. If no such component exists,
 		// throw an exception (range_error).
 		template<is_component Component>
@@ -50,5 +50,7 @@ namespace mage::entity {
 		std::multimap<std::type_index, std::shared_ptr<component>> components{};
 		std::vector<std::weak_ptr<entity>> children;
 		std::weak_ptr<entity> parent;
+
+		math::mat3 transform;
 	};
 }
