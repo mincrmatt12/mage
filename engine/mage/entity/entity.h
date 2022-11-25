@@ -8,7 +8,7 @@
 #include <memory>
 
 namespace mage::entity {
-	struct entity {
+	struct entity final {
 		// Given some component type Component, return an arbitrary component of that type registered on this entity. If no such component exists,
 		// throw an exception (range_error).
 		template<is_component Component>
