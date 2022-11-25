@@ -145,7 +145,7 @@ struct CompB : Component, mage::data::serializable<CompB, Component> {
 
 static auto comp_b_component = mage::data::register_serializable<CompB, Component>("game::CompB");
 
-struct Entity : mage::data::serializable<Entity> {
+struct Entity final : mage::data::serializable<Entity> {
 	struct params_t : mage::data::params_base {
 		Vec pos{};
 		std::vector<mage::data::shared_ref<Component>> components;
