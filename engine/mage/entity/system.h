@@ -13,8 +13,6 @@ namespace mage::entity {
 		game_system(scene& parent) : parent(parent) {}
 
 	protected:
-		virtual void on_attach() = 0;
-
 		scene& parent;
 	};
 }

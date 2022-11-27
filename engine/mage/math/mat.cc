@@ -1,0 +1,35 @@
+#include "mat.h"
+
+namespace mage::math {
+    mat3& mat3::operator*=(const mat3& other) {
+        return (*this) = (*this) * other;
+    }
+
+    mat3 mat3::operator*(const mat3& rhs) const {
+#define a data[0]
+#define b data[1]
+#define c data[2]
+#define d rhs.data[0]
+#define e rhs.data[1]
+#define f rhs.data[2]
+        return {
+            a[0]*d[0] + a[1]*e[0] + a[2]*f[0], a[0]*d[1] + a[1]*e[1] + a[2]*f[1], a[0]*d[2] + a[1]*e[2] + a[2]*f[2],
+            b[0]*d[0] + b[1]*e[0] + b[2]*f[0], b[0]*d[1] + b[1]*e[1] + b[2]*f[1], b[0]*d[2] + b[1]*e[2] + b[2]*f[2],
+            c[0]*d[0] + c[1]*e[0] + c[2]*f[0], c[0]*d[1] + c[1]*e[1] + c[2]*f[1], c[0]*d[2] + c[1]*e[2] + c[2]*f[2],
+        };
+#undef f
+#undef e
+#undef d
+    }
+
+    vec3 mat3::operator*(const vec3& o) const {
+return {
+			a[0] * o.x + a[1] * o.y + a[2] * o.w,
+			b[0] * o.x + b[1] * o.y + b[2] * o.w,
+			c[0] * o.x + c[1] * o.y + c[2] * o.w,
+		};
+#undef c
+#undef b
+#undef a
+    }
+}

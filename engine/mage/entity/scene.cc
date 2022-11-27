@@ -1,0 +1,24 @@
+#include "scene.h"
+#include <mage/ui/environment.h>
+
+namespace mage::entity {
+
+    std::vector<entity *> scene::get_entities_in_box(const math::aabb& box) {
+        std::vector<entity *> result;
+        for (auto& ent : entities) {
+            if (box.overlaps(ent->get_bounding_box())) result.push_back(ent.get());
+        }
+        return result;
+    }
+
+    void scene::run() {
+        scene * parent = active_scene;
+        active_scene = this;
+
+        while (true) {
+            loop();
+        }
+
+        active_scene = parent;
+    }
+}

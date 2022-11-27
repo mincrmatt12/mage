@@ -1,6 +1,8 @@
 #pragma once
 
+#include "mage/math/aabb.h"
 #include "mage/math/mat.h"
+#include "mage/math/vec.h"
 #include <mage/entity/component.h>
 #include <typeindex>
 #include <vector>
@@ -8,6 +10,10 @@
 #include <memory>
 
 namespace mage::entity {
+	struct affects_bounding_box : facet_base {
+		virtual math::aabb get_bounding_box() const;
+	};
+
 	struct entity final {
 		// Given some component type Component, return an arbitrary component of that type registered on this entity. If no such component exists,
 		// throw an exception (range_error).
@@ -46,11 +52,53 @@ namespace mage::entity {
 
 		// Remove a component from this entity (TODO)
 
+		// Lookup a component by facet (TODO)
+		template<typename Facet>
+		std::vector<Facet *> facets_implementing() {
+			std::vector<Facet *> result;
+			for (auto &[_, v] : components) {
+				if (auto r = v->lookup_facet<Facet>()) result.push_back(r);
+			}
+			return result;
+		}
+
+		math::mat3 local_transform() const {
+			return math::mat3::translate(transform.position) * math::mat3::scale(transform.scale) * math::mat3::rotate(transform.angle);
+		}
+
+		math::mat3 world_transform() const {
+			auto p = parent.lock();
+			if (!p) return local_transform();
+			return p->world_transform() * local_transform();
+		}
+
+		math::vec2 world_position() const {
+			return world_transform().translation();
+		}
+
+		math::aabb get_bounding_box() const {
+			math::aabb box; bool f = false;
+			for (const auto& [_, v] : components) {
+				if (auto r = v->lookup_facet<affects_bounding_box>()) {
+					if (!f) {
+						f = true;
+						box = r->get_bounding_box();
+					}
+					else box.enlarge_to_contain(r->get_bounding_box());
+				}
+			}
+			return box;
+		}
+
 	protected:
 		std::multimap<std::type_index, std::shared_ptr<component>> components{};
 		std::vector<std::weak_ptr<entity>> children;
 		std::weak_ptr<entity> parent;
 
-		math::mat3 transform;
+		struct {
+			math::vec2 position;
+			math::vec2 scale;
+			double angle;
+		} transform;
 	};
 }

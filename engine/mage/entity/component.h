@@ -23,12 +23,12 @@ namespace mage::entity {
 		//
 		// To just check if a given Facet is implemented, use facet_implemented
 		template<facet Facet>
-		std::weak_ptr<Facet> lookup_facet() noexcept {
+		std::shared_ptr<Facet> lookup_facet() noexcept {
 			return std::static_pointer_cast<Facet>(do_lookup_facet(typeid(Facet)));
 		}
 
 		template<facet Facet>
-		std::weak_ptr<const Facet> lookup_facet() const noexcept {
+		std::shared_ptr<const Facet> lookup_facet() const noexcept {
 			return std::static_pointer_cast<Facet>(do_lookup_facet(typeid(Facet)));
 		}
 
@@ -57,11 +57,11 @@ namespace mage::entity {
 
 		virtual void on_attach() {};
 
-		virtual std::weak_ptr<facet_base> do_lookup_facet(const std::type_info& base_name) noexcept {
+		virtual std::shared_ptr<facet_base> do_lookup_facet(const std::type_info& base_name) noexcept {
 			return {};
 		}
 
-		virtual std::weak_ptr<const facet_base> do_lookup_facet(const std::type_info& base_name) const noexcept {
+		virtual std::shared_ptr<const facet_base> do_lookup_facet(const std::type_info& base_name) const noexcept {
 			return {};
 		}
 
@@ -89,13 +89,13 @@ namespace mage::entity {
 	template<is_component Base, facet... Facets>
 	struct with_facets : Base, Facets... {
 	protected:
-		std::weak_ptr<facet_base> do_lookup_facet(const std::type_info& base_name) noexcept override {
+		std::shared_ptr<facet_base> do_lookup_facet(const std::type_info& base_name) noexcept override {
 			return std::const_pointer_cast<facet_base>(std::as_const(this)->do_lookup_facet(base_name)); // const_cast is justified as the
 																										 // facets are subobjects of this
 																										 // which we know to be non-const
 		}
 
-		std::weak_ptr<const facet_base> do_lookup_facet(const std::type_info &base_name) const noexcept override {
+		std::shared_ptr<const facet_base> do_lookup_facet(const std::type_info &base_name) const noexcept override {
 			const facet_base * result{};
 			((typeid(Facets) == base_name ? (result = static_cast<const Facets *>(this), true) : false) || ...);
 			if (!result) return Base::do_lookup_facet(base_name);

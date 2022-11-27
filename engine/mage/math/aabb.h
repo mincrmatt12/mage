@@ -21,6 +21,7 @@ namespace mage::math {
 		aabb& offset(const vec2 &off);
 		aabb& inflate(const vec2 &sz);
 		
+		// Returns whether pt/o is inside _this_ (read right-to-left)
 		bool inside(const vec2& pt)  const noexcept;
 		bool inside(const aabb& o)   const noexcept;
 		bool overlaps(const aabb& o) const noexcept;

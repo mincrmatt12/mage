@@ -51,6 +51,8 @@ namespace mage::math {
 		friend tvec2 operator*(I a, const tvec2& b) noexcept { return {b.x * a, b.y * a}; }
 #undef op
 
+		tvec2 operator-() const noexcept {return {-x, -y};}
+
 		// Compute euclidean length of vector.
 		double length() const noexcept {
 			return std::sqrt(x*x + y*y);

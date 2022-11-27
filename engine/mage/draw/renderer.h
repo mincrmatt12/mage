@@ -40,7 +40,7 @@ namespace mage::draw {
 		math::aabb box;
 		character content;
 
-		void draw(render_target &into) override;
+		void draw(render_target &into) override {into.draw_texture_mapped(box, [&](auto){return content;});}
 		const math::aabb & get_bounding_box() const override {return box;}
 	};
 };
