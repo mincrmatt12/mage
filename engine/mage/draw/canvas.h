@@ -21,6 +21,13 @@ namespace mage::draw {
 
 		const size_t width, height;
 
+		bool contains(ssize_t x, ssize_t y) const noexcept {
+			return x >= 0 && x < width && y >= 0 && y < height;
+		}
+		bool contains(math::ivec2 pos) const noexcept {
+			return contains(pos.x, pos.y);
+		}
+
 		virtual character& at(size_t x, size_t y) = 0;
 		character& at(math::ivec2 pos) {
 			return at(pos.x, pos.y);
