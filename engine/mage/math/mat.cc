@@ -1,4 +1,5 @@
 #include "mat.h"
+#include <limits>
 
 namespace mage::math {
     mat3& mat3::operator*=(const mat3& other) {
@@ -23,13 +24,36 @@ namespace mage::math {
     }
 
     vec3 mat3::operator*(const vec3& o) const {
-return {
+        return {
 			a[0] * o.x + a[1] * o.y + a[2] * o.w,
 			b[0] * o.x + b[1] * o.y + b[2] * o.w,
 			c[0] * o.x + c[1] * o.y + c[2] * o.w,
 		};
+    }
+
+    double mat3::determinant() const {
+        return a[0] * (b[1] * c[2] - c[1] * b[2])
+            -  b[0] * (a[1] * c[2] - c[1] * a[2])
+            +  c[0] * (a[1] * b[2] - b[1] * a[2]);
+    }
 #undef c
 #undef b
 #undef a
+
+    mat3 mat3::inverse() const {
+        double det = determinant();
+        if (det < std::numeric_limits<double>::epsilon()) throw std::domain_error("singular matrix");
+        det = 1./det;
+        mat3 inv;
+        inv.data[0][0] =   (data[1][1] * data[2][2] - data[2][1] * data[1][2]) * det;
+        inv.data[1][0] = - (data[1][0] * data[2][2] - data[2][0] * data[1][2]) * det;
+        inv.data[2][0] =   (data[1][0] * data[2][1] - data[2][0] * data[1][1]) * det;
+        inv.data[0][1] = - (data[0][1] * data[2][2] - data[2][1] * data[0][2]) * det;
+        inv.data[1][1] =   (data[0][0] * data[2][2] - data[2][0] * data[0][2]) * det;
+        inv.data[2][1] = - (data[0][0] * data[2][1] - data[2][0] * data[0][1]) * det;
+        inv.data[0][2] =   (data[0][1] * data[1][2] - data[1][1] * data[0][2]) * det;
+        inv.data[1][2] = - (data[0][0] * data[1][2] - data[1][0] * data[0][2]) * det;
+        inv.data[2][2] =   (data[0][0] * data[1][1] - data[1][0] * data[0][1]) * det;
+        return inv;
     }
 }
