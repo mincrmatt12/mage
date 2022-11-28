@@ -40,9 +40,13 @@ $(ENGINE_BUILD_DIR)/libmage${1}.a: $$(filter $(ENGINE_BUILD_DIR)/${1}/%.o,$(ENGI
 	$(AR) rcs $$@ $$^
 
 ENGINE_LIB_${1} := $(ENGINE_BUILD_DIR)/libmage${1}.a
+ENGINE_LIB_${1}_LDFLAGS := $(ENGINE_BUILD_DIR)/libmage${1}.a
+ENGINE_LIB_${1}_CXXFLAGS := 
 endef
 
 $(foreach mod,$(ENGINE_MODULES),$(eval $(call ADD_MODULE_LIB,$(mod))))
+ENGINE_LIB_ui_LDFLAGS += $(shell ncurses6-config --libs)
+ENGINE_LIB_ui_CXXFLAGS += $(shell ncurses6-config --cflags)
 
 $(ENGINE_OBJECTS): $(ENGINE_BUILD_DIR)/%.o: $(ENGINE_SRC_DIR)/%.cc
 	echo CXX mage/$*.cc
@@ -68,11 +72,12 @@ ENGINE_TOOL_DEPS := $(ENGINE_TOOLS:=.d)
 
 define ADD_ENGINE_TOOL
 ENGINE_TOOL_${1} := $(ENGINE_TOOL_DIR)/${1}
+ENGINE_TOOL_${1}_FLAGS := $(foreach lib,${2},$$(ENGINE_LIB_$(lib)_LDFLAGS) $$(ENGINE_LIB_$(lib)_CXXFLAGS))
 ENGINE_TOOL_${1}_LIBS := $(foreach lib,${2},$$(ENGINE_LIB_$(lib)))
 
 $$(ENGINE_TOOL_${1}): $(ENGINE_DIR)/tools/${1}.cc $$(ENGINE_TOOL_${1}_LIBS) | $(ENGINE_TOOL_DIR)
 	echo TOOL ${1}
-	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $$@ $$< $$(ENGINE_TOOL_${1}_LIBS)
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $$@ $$< $$(ENGINE_TOOL_${1}_FLAGS)
 endef
 
 $(eval $(call ADD_ENGINE_TOOL,bin2text,data))
@@ -92,11 +97,12 @@ ENGINE_TEST_DEPS := $(ENGINE_TESTS:=.d)
 
 define ADD_ENGINE_TEST
 ENGINE_TEST_${1} := $(ENGINE_TEST_DIR)/${1}
+ENGINE_TEST_${1}_FLAGS := $(foreach lib,${2},$$(ENGINE_LIB_$(lib)_LDFLAGS) $$(ENGINE_LIB_$(lib)_CXXFLAGS))
 ENGINE_TEST_${1}_LIBS := $(foreach lib,${2},$$(ENGINE_LIB_$(lib)))
 
 $$(ENGINE_TEST_${1}): $(ENGINE_DIR)/tests/${1}.cc $$(ENGINE_TEST_${1}_LIBS) | $(ENGINE_TEST_DIR)
 	echo TEST ${1}
-	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $$@ $$< $$(ENGINE_TEST_${1}_LIBS)
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $$@ $$< $$(ENGINE_TEST_${1}_FLAGS)
 endef
 
 $(eval $(call ADD_ENGINE_TEST,datatest,data))
