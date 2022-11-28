@@ -51,4 +51,14 @@ namespace mage::math {
         base.enlarge_to_contain(tr * other.right());
         return base;
     }
+
+    aabb aabb::clip(const aabb& inside) const noexcept {
+        if (inside.inside(*this)) return *this;
+        if (this->inside(inside)) return inside;
+
+        return from_min_max(
+            {std::max(min().x, inside.min().x), std::max(min().y, inside.min().y)},
+            {std::min(max().x, inside.max().x), std::min(max().y, inside.max().y)}
+        );
+    }
 }

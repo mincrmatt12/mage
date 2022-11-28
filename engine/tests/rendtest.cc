@@ -24,7 +24,7 @@ struct test_scene : mage::entity::scene {
     void loop() override {
         ++ticks;
         auto& frame = mage::ui::global_environment_cfg.screen->begin_frame();
-        double zoom = cos(ticks / 20.) / 2 + 2.5;
+        double zoom = cos(ticks / 10.) + 2.5;
         mage::draw::camera testcamera{
             .view_transform = mage::math::mat3::rotate(ticks / 40.) * mage::math::mat3::scale(zoom),
             .clipping = mage::math::aabb(mage::math::vec2(-20, -20), mage::math::vec2(40, 40))
@@ -44,7 +44,7 @@ int main() {
         auto test_1 = std::make_shared<mage::entity::entity>();
         auto * rend = test_1->create_component<mage::draw::renderer>();
         rend->add_renderable(std::make_shared<half_renderable>(mage::math::aabb(mage::math::vec2(-2, -1), mage::math::vec2(4, 2)), mage::draw::character{'#'}, mage::draw::character{'Q'}));
-        //rend->add_renderable(std::make_shared<mage::draw::fill_renderable>(mage::math::aabb(mage::math::vec2(-6, -2), mage::math::vec2(2, 2)), mage::draw::character{'Q'}));
+        rend->add_renderable(std::make_shared<mage::draw::fill_renderable>(mage::math::aabb(mage::math::vec2(-6, -2), mage::math::vec2(2, 2)), mage::draw::character{'Q'}));
         ts.add_entity(std::move(test_1));
         ts.run();
     });

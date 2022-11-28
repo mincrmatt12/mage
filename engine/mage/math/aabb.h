@@ -33,6 +33,8 @@ namespace mage::math {
 		// pos = min corner; siz == size
 		vec2 pos, siz;
 
+		aabb clip(const aabb& inside) const noexcept;
+
 		MAKE_POD_FRIEND_LOADER(aabb,
 			POD_FIELD(pos),
 			POD_FIELD(siz)
