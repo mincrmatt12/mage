@@ -11,7 +11,19 @@ namespace mage::ui {
 	};
 
 	struct terminal : screen_backend, input_backend, timebase_backend {
+		terminal();
+		~terminal();
+
+		terminal(const terminal&) = delete;
+		terminal(terminal&&) = delete;
+
+		terminal& operator=(const terminal&) = delete;
+		terminal& operator=(terminal&&) = delete;
+
 		draw::canvas & begin_frame() override;
+		void end_frame() override;
+
+		void loop() override;
 	private:
 		std::unique_ptr<terminal_canvas> active_canvas;
 	};

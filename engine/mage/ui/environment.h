@@ -4,21 +4,21 @@
 
 namespace mage::ui {
 	struct screen_backend {
-		virtual ~screen_backend();
+		virtual ~screen_backend() {};
 
-		virtual draw::canvas& begin_frame();
-		virtual void          end_frame();
+		virtual draw::canvas& begin_frame() = 0;
+		virtual void          end_frame() {};
 	};
 
 	struct input_backend {
-		virtual ~input_backend();
+		virtual ~input_backend() {};
 	};
 
 	struct timebase_backend {
-		virtual ~timebase_backend();
+		virtual ~timebase_backend() {};
 
 		// Call after drawing frame to screen_backend to do bookkeeping + refresh frame
-		virtual void loop();
+		virtual void loop() {};
 	};
 
 	// The environment_cfg aggregates all the implementations of environment-interaction objects: the screen backend, the keyboard/mouse backend, the sound backend, etc.
