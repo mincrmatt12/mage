@@ -2,6 +2,7 @@
 #include <mage/ui/environment.h>
 
 namespace mage::entity {
+    scene * scene::active_scene;
 
     std::vector<entity *> scene::get_entities_in_box(const math::aabb& box) {
         std::vector<entity *> result;
@@ -17,6 +18,7 @@ namespace mage::entity {
 
         while (true) {
             loop();
+            ui::global_environment_cfg.timebase->loop();
         }
 
         active_scene = parent;

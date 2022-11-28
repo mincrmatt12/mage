@@ -20,6 +20,9 @@ namespace mage::entity {
 		}
 
 		std::vector<entity *> get_entities_in_box(const math::aabb& box);
+		void add_entity(std::shared_ptr<entity> &&entity) {
+			entities.push_back(std::move(entity));
+		}
 
 	protected:
 		template<std::derived_from<game_system> System, typename ...Args>

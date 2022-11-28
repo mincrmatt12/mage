@@ -1,5 +1,6 @@
 #pragma once
 
+#include "mage/entity/entity.h"
 #include "target.h"
 #include <mage/entity/component.h>
 #include <mage/data/format.h>
@@ -11,7 +12,7 @@ namespace mage::draw {
 	struct camera;
 
 	struct renderable {
-		virtual ~renderable();
+		virtual ~renderable() {};
 
 		virtual void draw(render_target& into) = 0;
 		virtual const math::aabb& get_bounding_box() const = 0;
@@ -27,10 +28,12 @@ namespace mage::draw {
 		}
 	};
 
-	struct renderer : entity::component {
+	struct renderer : entity::with_facets<entity::component, entity::affects_bounding_box> {
 		friend void draw_scene(canvas& target, const camera& camera, entity::scene& scene);
 
 		void add_renderable(std::shared_ptr<renderable>&& r);
+		math::aabb get_bounding_box() const override;
+		bool has_bounding_box() const override {return !pieces.empty();}
 	private:
 		std::list<std::shared_ptr<renderable>> pieces;
 	};
@@ -39,6 +42,8 @@ namespace mage::draw {
 	struct fill_renderable : renderable {
 		math::aabb box;
 		character content;
+
+		fill_renderable(const math::aabb& box, character c) : box(box), content(c) {}
 
 		void draw(render_target &into) override {into.draw_texture_mapped(box, [&](auto){return content;});}
 		const math::aabb & get_bounding_box() const override {return box;}

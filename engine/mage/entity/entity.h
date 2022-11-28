@@ -11,10 +11,11 @@
 
 namespace mage::entity {
 	struct affects_bounding_box : facet_base {
-		virtual math::aabb get_bounding_box() const;
+		virtual bool       has_bounding_box() const = 0;
+		virtual math::aabb get_bounding_box() const = 0;
 	};
 
-	struct entity final {
+	struct entity final : std::enable_shared_from_this<entity> {
 		// Given some component type Component, return an arbitrary component of that type registered on this entity. If no such component exists,
 		// throw an exception (range_error).
 		template<is_component Component>
@@ -96,9 +97,9 @@ namespace mage::entity {
 		std::weak_ptr<entity> parent;
 
 		struct {
-			math::vec2 position;
-			math::vec2 scale;
-			double angle;
+			math::vec2 position{};
+			math::vec2 scale{1};
+			double angle{};
 		} transform;
 	};
 }

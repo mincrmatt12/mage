@@ -90,16 +90,16 @@ namespace mage::entity {
 	struct with_facets : Base, Facets... {
 	protected:
 		std::shared_ptr<facet_base> do_lookup_facet(const std::type_info& base_name) noexcept override {
-			return std::const_pointer_cast<facet_base>(std::as_const(this)->do_lookup_facet(base_name)); // const_cast is justified as the
+			return std::const_pointer_cast<facet_base>(std::as_const(*this).do_lookup_facet(base_name)); // const_cast is justified as the
 																										 // facets are subobjects of this
 																										 // which we know to be non-const
 		}
 
 		std::shared_ptr<const facet_base> do_lookup_facet(const std::type_info &base_name) const noexcept override {
 			const facet_base * result{};
-			((typeid(Facets) == base_name ? (result = static_cast<const Facets *>(this), true) : false) || ...);
+			(void)((typeid(Facets) == base_name ? (result = static_cast<const Facets *>(this), true) : false) || ...);
 			if (!result) return Base::do_lookup_facet(base_name);
-			return std::weak_ptr(this->weak_from_this(), result);
+			return std::shared_ptr<const facet_base>(this->shared_from_this(), result);
 		}
 
 		bool do_facet_implemented(const std::type_info &base_name) const noexcept override {
