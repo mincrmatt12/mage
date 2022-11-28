@@ -7,7 +7,10 @@
 namespace mage::draw {
 	struct render_target {
 		canvas& texture;
+		// Transform from canvas coordinates to local coordinates of the renderer/entity.
 		math::mat3 texture_map;
+		// Transform from local coordinates to canvas coordinates.
+		math::mat3 view_map;
 
 		template<typename Func>
 		void draw_texture_mapped(const math::aabb &uv_box, Func&& func) {
