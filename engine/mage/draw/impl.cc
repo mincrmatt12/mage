@@ -15,7 +15,7 @@ namespace mage::draw {
                 auto piece_bb = piece_transform * piece->get_bounding_box();
 
                 // TODO: if piece offscreen, continue
-                if (!camera.clipping.inside(piece_bb)) continue;
+                if (!camera.clipping.overlaps(piece_bb)) continue;
 
                 piece_bb = normalizing_transform * piece_bb;
 
