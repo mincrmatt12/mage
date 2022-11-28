@@ -19,10 +19,10 @@ namespace mage::draw {
                 if (!camera.clipping.overlaps(piece_bb)) continue;
 
                 piece_bb = normalizing_transform * piece_bb;
+                piece_bb = piece_bb.clip(screen_clipping_box);
 
                 auto piece_screen_transform = (normalizing_transform * piece_transform).inverse() * math::mat3::translate(piece_bb.min());
                 auto screen_piece_transform = math::mat3::translate(-piece_bb.min()) * normalizing_transform * piece_transform;
-                piece_bb = piece_bb.clip(screen_clipping_box);
                 auto target_canvas = target.subcanvas(piece_bb.min().x, piece_bb.min().y, piece_bb.siz.x, piece_bb.siz.y);
 
                 // TODO: handle rounding modes
