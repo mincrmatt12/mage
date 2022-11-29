@@ -2,11 +2,11 @@
 #include <limits>
 
 namespace mage::math {
-    mat3& mat3::operator*=(const mat3& other) {
+    mat3& mat3::operator*=(const mat3& other) noexcept {
         return (*this) = (*this) * other;
     }
 
-    mat3 mat3::operator*(const mat3& rhs) const {
+    mat3 mat3::operator*(const mat3& rhs) const noexcept {
 #define a data[0]
 #define b data[1]
 #define c data[2]
@@ -23,7 +23,7 @@ namespace mage::math {
 #undef d
     }
 
-    vec3 mat3::operator*(const vec3& o) const {
+    vec3 mat3::operator*(const vec3& o) const noexcept {
         return {
 			a[0] * o.x + a[1] * o.y + a[2] * o.w,
 			b[0] * o.x + b[1] * o.y + b[2] * o.w,
