@@ -26,12 +26,17 @@ namespace mage::draw {
 		virtual rounding_mode get_rounding_mode() const noexcept {
 			return rounding_mode::PreserveSize;
 		}
+		
+		// If false, this renderable will be skipped. Far more efficient than remove_renderable, but won't affect the bounding box
+		// of the entity.
+		bool enabled = true;
 	};
 
 	struct renderer : entity::with_facets<entity::component, entity::affects_bounding_box> {
 		friend void draw_scene(canvas& target, const camera& camera, entity::scene& scene);
 
 		void add_renderable(std::shared_ptr<renderable>&& r);
+		void remove_renderable(const renderable *which);
 		math::aabb get_bounding_box() const override;
 		bool has_bounding_box() const override {return !pieces.empty();}
 	private:
