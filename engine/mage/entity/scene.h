@@ -40,7 +40,5 @@ namespace mage::entity {
 		std::vector<std::shared_ptr<entity>> entities;
 
 		static scene * active_scene;
-
-		bool wants_to_stop;
 	};
 }
