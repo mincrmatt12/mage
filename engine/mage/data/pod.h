@@ -2,6 +2,7 @@
 
 #include "node.h"
 #include "serializer.h"
+#include <type_traits>
 
 // Helper declarations for quickly defining to_value_t and from_value_t in trivial cases.
 
@@ -88,6 +89,58 @@ namespace mage::data {
 				(x.load(p, dat, s), ...);
 			}
 		};
+
+		template<typename Enum, size_t NameLen>
+			requires std::is_enum_v<Enum>
+		struct enum_spec {
+			using param_type = Enum;
+			constexpr enum_spec(Enum e, const char (&str)[NameLen]) : member(e), name(str) {}
+
+			inline bool load(Enum& tgt, const std::string& key) {
+				if (key == name.value) {
+					tgt = member;
+					return true;
+				}
+				return false;
+			}
+
+			inline bool save(const Enum& tgt, std::string& key) {
+				if (tgt == member) {
+					key = name.value;
+					return true;
+				}
+				return false;
+			}
+
+			Enum member;
+			static_string<NameLen> name;
+		};
+
+		// Verify the enum_specs given are self-consistent.
+		template<enum_spec First, enum_spec... Last>
+		struct enum_spec_meta {
+			using param_kind = typename decltype(First)::param_type;
+			static constexpr inline bool ok = (std::is_same_v<param_kind, typename decltype(Last)::param_type> && ...);
+		};
+
+		template<detail::enum_spec ...x>
+			requires (sizeof...(x) > 0) && detail::enum_spec_meta<x...>::ok
+		struct enum_loader {
+			using meta = detail::enum_spec_meta<x...>;
+
+			inline static value_t to_value_t(const typename meta::param_kind& p) {
+				std::string result;
+				if (!(x.save(p, result) || ...)) throw format_error("got unknown enum value");
+				return result;
+			}
+
+			inline static void from_value_t(typename meta::param_kind& p, const value_t &vt) {
+				if (!std::holds_alternative<std::string>(vt)) throw format_error("expecting string for enum, got something else");
+				const std::string& st = std::get<std::string>(vt);
+
+				if (!(x.load(p, st) || ...)) throw format_error("unknown enum value " + st);
+			}
+		};
 	}
 
 	// Define friend member functions for use with ADL via to_value_t/from_value_t for the given type, using
@@ -135,4 +188,16 @@ namespace mage::data {
 #define POD_FIELD(f) ::mage::data::detail::field_spec(#f, &POD_T::f)
 	// Declare the given field name as an optional field
 #define POD_OPT_FIELD(f) ::mage::data::detail::field_spec(#f, &POD_T::f, true)
+
+#define MAKE_ENUM_LOADER(type, ...) \
+	inline ::mage::data::value_t to_value_t(const type& p, ::mage::data::serializer &) { \
+		using ENUM_T = type; \
+		return ::mage::data::detail::enum_loader<__VA_ARGS__>::to_value_t(p); \
+	} \
+	inline void from_value_t(type& p, const ::mage::data::value_t& vt, ::mage::data::serializer &) { \
+		using ENUM_T = type; \
+		::mage::data::detail::enum_loader<__VA_ARGS__>::from_value_t(p, vt); \
+	}
+
+#define ENUM_MEMBER(f) ::mage::data::detail::enum_spec(ENUM_T::f, #f)
 }

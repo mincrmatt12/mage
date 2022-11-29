@@ -255,4 +255,23 @@ namespace mage::data {
 			from_value_t(xs[i], arr.data[i], s);
 		}
 	}
+
+	template<typename X>
+	inline value_t to_value_t(const std::list<X>& xs, serializer& s) {
+		auto res = value_t::new_array();
+		auto& arr = res.as_subnode<collection_node>();
+		arr.data.reserve(xs.size());
+		for (const auto& x : xs) arr.data.push_back(to_value_t(x, s));
+		return res;
+	}
+
+	template<typename X>
+	inline void from_value_t(std::list<X>& xs, const value_t& v, serializer& s) {
+		auto& arr = v.as_subnode<collection_node>();
+		xs.clear();
+		for (size_t i = 0; i < arr.data.size(); ++i) {
+			xs.emplace_back();
+			from_value_t(xs.back(), arr.data[i], s);
+		}
+	}
 }
