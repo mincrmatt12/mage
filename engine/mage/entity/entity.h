@@ -8,11 +8,15 @@
 #include <vector>
 #include <map>
 #include <memory>
+#include <ranges>
 
 namespace mage::entity {
+	// Any component implementing this facet may (or may not) have some bounding box contributing
+	// to the overall bounding box of the parent entity.
 	struct affects_bounding_box : facet_base {
 		virtual bool       has_bounding_box() const = 0;
 		virtual math::aabb get_bounding_box() const = 0;
+		// TODO: subscribe() will let callers subscribe to notifications about the bounding box changing.
 	};
 
 	struct entity final : std::enable_shared_from_this<entity> {
@@ -50,8 +54,6 @@ namespace mage::entity {
 			attach_component(std::static_pointer_cast<component>(new_comp));
 			return new_comp.get();
 		}
-
-		// Remove a component from this entity (TODO)
 
 		// Lookup a component by facet (TODO)
 		template<typename Facet>
@@ -91,11 +93,37 @@ namespace mage::entity {
 			return box;
 		}
 
+		// TODO: make these reactive
+
+		const math::vec2& position() const {
+			return transform.position;
+		}
+
+		const math::vec2& scale() const {
+			return transform.scale;
+		}
+
+		const double& angle() const {
+			return transform.angle;
+		}
+
+		math::vec2& position() {
+			return transform.position;
+		}
+
+		math::vec2& scale() {
+			return transform.scale;
+		}
+
+		double& angle() {
+			return transform.angle;
+		}
+
 	protected:
 		std::multimap<std::type_index, std::shared_ptr<component>> components{};
 		std::vector<std::weak_ptr<entity>> children;
 		std::weak_ptr<entity> parent;
-
+	private:
 		struct {
 			math::vec2 position{};
 			math::vec2 scale{1};

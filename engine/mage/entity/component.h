@@ -2,6 +2,7 @@
 
 #include <concepts>
 #include <memory>
+#include <stdexcept>
 
 namespace mage::entity {
 	// Forward declarations
@@ -50,10 +51,9 @@ namespace mage::entity {
 			return do_nth_facet(index);
 		}
 
-		void attach(std::weak_ptr<entity> new_parent);
-
+		void attach(entity * new_parent);
 	protected:
-		std::weak_ptr<entity> parent;
+		entity * parent{};
 
 		virtual void on_attach() {};
 
@@ -70,7 +70,7 @@ namespace mage::entity {
 		}
 
 		virtual const std::type_info& do_nth_facet(size_t index) const {
-			throw std::range_error("index >= facets_size()");
+			throw std::invalid_argument("index >= facets_size()");
 		}
 
 		virtual size_t do_facets_size() const noexcept {
