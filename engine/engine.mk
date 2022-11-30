@@ -36,7 +36,7 @@ ENGINE_LIBS := $(addprefix $(ENGINE_BUILD_DIR)/libmage,$(ENGINE_MODULES:=.a))
 
 define ADD_MODULE_LIB
 $(ENGINE_BUILD_DIR)/libmage${1}.a: $$(filter $(ENGINE_BUILD_DIR)/${1}/%.o,$(ENGINE_OBJECTS))
-	echo AR libmage${1}.a
+	echo "   AR" libmage${1}.a
 	$(AR) rcs $$@ $$^
 
 ENGINE_LIB_${1} := $(ENGINE_BUILD_DIR)/libmage${1}.a
@@ -49,7 +49,7 @@ ENGINE_LIB_ui_LDFLAGS += $(shell ncurses6-config --libs)
 ENGINE_LIB_ui_CXXFLAGS += $(shell ncurses6-config --cflags)
 
 $(ENGINE_OBJECTS): $(ENGINE_BUILD_DIR)/%.o: $(ENGINE_SRC_DIR)/%.cc
-	echo CXX mage/$*.cc
+	echo "  CXX" mage/$*.cc
 	$(CXX) $(CXXFLAGS) -c -o $@ $<
 
 $(ENGINE_OBJECTS) $(ENGINE_LIBS): | $(ENGINE_BUILD_DIR)
@@ -76,7 +76,7 @@ ENGINE_TOOL_${1}_FLAGS := $(foreach lib,${2},$$(ENGINE_LIB_$(lib)_LDFLAGS) $$(EN
 ENGINE_TOOL_${1}_LIBS := $(foreach lib,${2},$$(ENGINE_LIB_$(lib)))
 
 $$(ENGINE_TOOL_${1}): $(ENGINE_DIR)/tools/${1}.cc $$(ENGINE_TOOL_${1}_LIBS) | $(ENGINE_TOOL_DIR)
-	echo TOOL ${1}
+	echo " TOOL" ${1}
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $$@ $$< $$(ENGINE_TOOL_${1}_FLAGS)
 endef
 
@@ -101,7 +101,7 @@ ENGINE_TEST_${1}_FLAGS := $(foreach lib,${2},$$(ENGINE_LIB_$(lib)_LDFLAGS) $$(EN
 ENGINE_TEST_${1}_LIBS := $(foreach lib,${2},$$(ENGINE_LIB_$(lib)))
 
 $$(ENGINE_TEST_${1}): $(ENGINE_DIR)/tests/${1}.cc $$(ENGINE_TEST_${1}_LIBS) | $(ENGINE_TEST_DIR)
-	echo TEST ${1}
+	echo " TEST" ${1}
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $$@ $$< $$(ENGINE_TEST_${1}_FLAGS)
 endef
 
