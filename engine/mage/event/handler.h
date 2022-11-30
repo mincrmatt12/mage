@@ -1,40 +1,36 @@
 #pragma once
 
-#include "event.h"
-#include "holder.h"
-
-#include <set>
+#include "queue.h"
+#include <cstddef>
 
 namespace mage::event {
 	struct handler_base {
-		virtual ~handler_base() {};
+		handler_base();
+		~handler_base();
 
-		void register_with(handler_holder *src);
-		void unregister_with(handler_holder *src);
-		bool is_disabled() const {return disabled;}
+		template<typename Event>
+		friend struct handler;
 
-	protected:
-		virtual void on_register_source(handler_holder *src) {};
-		virtual void on_unregister_source(handler_holder *src) {};
+		handler_base(const handler_base&) = delete;
+		handler_base(handler_base&&) = delete;
 
-		std::set<handler_holder *> sources;
-
-		void set_disabled(bool disabled);
-
-		handler_base& operator=(const handler_base&) = default;
-		handler_base& operator=(handler_base&&) = default;
-
+		handler_base& operator=(const handler_base&) = delete;
+		handler_base& operator=(handler_base&&) = delete;
 	private:
-		bool disabled = false;
+		size_t token{};
 	};
 
-	template<event Event>
-	struct handler : handler_base {
-		virtual void handle(const Event& event) = 0;
-	};
+	template<typename Event> struct source;
+	
+	template<typename Event>
+	struct handler : protected virtual handler_base {
+		using source_type = source<Event>;
+		friend source_type;
 
-	template<indexed_event Event>
-	struct indexed_handler : handler<Event> {
-		const typename Event::index_type index;
+		virtual void on(const Event& e) = 0;
+	private:
+		token_pair get_token_pair() {
+			return {token, typeid(Event)};
+		}
 	};
 }

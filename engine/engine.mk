@@ -106,6 +106,7 @@ $$(ENGINE_TEST_${1}): $(ENGINE_DIR)/tests/${1}.cc $$(ENGINE_TEST_${1}_LIBS) | $(
 endef
 
 $(eval $(call ADD_ENGINE_TEST,datatest,data))
+$(eval $(call ADD_ENGINE_TEST,evtest,event))
 $(eval $(call ADD_ENGINE_TEST,rendtest,entity math ui draw))
 
 -include $(ENGINE_TEST_DEPS)
