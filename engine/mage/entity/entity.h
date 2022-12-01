@@ -70,9 +70,8 @@ namespace mage::entity {
 		}
 
 		math::mat3 world_transform() const {
-			auto p = parent.lock();
-			if (!p) return local_transform();
-			return p->world_transform() * local_transform();
+			if (!parent) return local_transform();
+			return parent->world_transform() * local_transform();
 		}
 
 		math::vec2 world_position() const {
@@ -121,8 +120,8 @@ namespace mage::entity {
 
 	protected:
 		std::multimap<std::type_index, std::shared_ptr<component>> components{};
-		std::vector<std::weak_ptr<entity>> children;
-		std::weak_ptr<entity> parent;
+		std::vector<entity *> children;
+		entity * parent;
 	private:
 		struct {
 			math::vec2 position{};

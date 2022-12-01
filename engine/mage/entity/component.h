@@ -55,7 +55,7 @@ namespace mage::entity {
 	protected:
 		entity * parent{};
 
-		virtual void on_attach() {};
+		virtual void on_attach() = 0;
 
 		virtual std::shared_ptr<facet_base> do_lookup_facet(const std::type_info& base_name) noexcept {
 			return {};
