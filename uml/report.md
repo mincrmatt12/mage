@@ -679,12 +679,15 @@ The milestones and deadlines I have set for myself are as follows:
 
 - Makefile setup: Nov 27
 - "It draws!": Nov 29
+
   Enough of the `entity`, `draw`, `ui`, `math` libraries implemented to get a basic demo of a scene drawing with rectangles being rotated around
   with some nontrivial camera transform.
 - "It moves!": Dec 3
+
   Enough of the `collide` and `phys` libraries implemented to allow basic constant-velocity motion to work properly. At this point, `height` should
   start being considered by the `draw` routines as well. The `event` library should be finished by now as it is the basis of tick propagation.
 - "It really moves!": Dec 4
+
   Enough of the `collide` and `phys` libraries are implemented to enable nontrivial motion (bouncing characters, gravity, etc.) as well as potentially
   input handling and forwarding in `ui` to allow for character motion. Since different games require different control schemes, the game programmer is 
   expected to make their own routines for calculating velocities of player entities.
@@ -692,16 +695,21 @@ The milestones and deadlines I have set for myself are as follows:
   At this point I also expect to have nailed down which two games I'm making: the current plan is one platformer (potentially with interesting gravity
   mechanics or something) and one top-down racing game.
 - "Shiny renderer things": Dec 5
+
   More of `draw` should be implemented by now to deal with color/attribute handling. Texture handling should be implemented. `ui` routines for doing things
   other than just drawing a scene full-screen should exist (i.e. status bars)
 - "Racing test": Dec 6
+
   Some of the racing game should exist by now, including some basic control and collision responses.
 - "Platformer test": Dec 7
+
   The platformer should be playable and allow navigating through the world, in the same way the racing game did the day prior.
 - "Stretch goal I: data handling": Dec 8/9
+
   If time permits, routines relating to data serialization and level saving/loading should be implemented to allow for nontrivial level design. Work on a level
   editor may occur (if so, nicer "ImGui" style widgets should be worked on in `ui`).
 - "MVP for games": Dec 10
+
   Games should be playable and submittable
 - Other extra features after the 10th until submission (more efficient spatial indexing in `scene`, the serialization system, sound handling, SDL integration, better level loading/design)
 - Report should be done by the 12th
