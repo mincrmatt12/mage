@@ -1,0 +1,124 @@
+@startuml
+set namespaceSeparator ::
+skinparam style strictuml
+skinparam groupInheritance 2
+skinparam classAttributeIconSize 0
+
+title namespace mage::{collide, phys}
+
+enum collide::collision_type {
+   CollisionBox,
+   CollisionCircle
+}
+
+class collide::collider {
+   +kind: collide::collision_type
+   +box: math::aabb
+   +height: uint16_t
+
+   +overlaps(const collide::collider&): bool
+   +overlaps(const math::aabb&): bool
+   +inside(const math::vec2&): bool
+
+   +scan(const collide::collider& target, const math::vec2& offset, math::vec2& remaining_offset, math::vec2& hit_normal): bool
+}
+
+entity::component <|-- collide::collidable 
+
+class collide::collidable {
+   +add_collider(const collide::collider&): collide::collider&
+   +add_collider(collide::collider&&): collide::collider&
+   +remove_collider(const collide::collider*)
+
+   +get_colliders(): const list<collide::collider>&
+
+   +overlaps(const collide::collider&): bool
+   +overlaps(const collide::collidable&): bool
+   +overlaps(const math::aabb&, bool local_coordinates=false): bool
+   +inside(const math::vec2&, bool local_coordinates=false): bool
+
+   +get_bounding_box() : math::aabb
+   +has_bounding_box() : bool
+}
+
+collide::collidable *-- collide::collider : "1..*"
+
+entity::game_system <|-- phys::physics_params
+
+class phys::physics_params {
+   math::vec2 gravity;
+}
+
+entity::behaviour <|-- phys::simulated_motion
+
+class phys::simulated_motion {
+   +velocity: math::vec2
+   +collision_response: shared_ptr<const phys::collision_response>
+   +has_gravity: bool
+   -params: const phys::physics_params *
+   
+   #{abstract} tick()
+}
+
+phys::simulated_motion o- phys::physics_params : "1"
+
+enum phys::response_type {
+   Ignore,
+   RespondedWithNewVelocity
+   Responded
+}
+
+abstract class phys::collision_response {
+   +{abstract}respond(collide::collidable& moving, collide::collidable& hit, math::vec2 pos, math::vec2 moved_offset, math::vec2& new_offset, math::vec2& new_velocity, math::vec2 hit_normal) : response_type = 0
+}
+
+phys::collision_response <|-- phys::stop_response
+phys::collision_response <|-- phys::bounce_response
+phys::collision_response <|-- phys::slide_response
+phys::collision_response <|-- phys::event_response
+
+class phys::stop_response {
+   +{abstract}respond(...): phys::response_type
+}
+class phys::bounce_response {
+   +{abstract}respond(...): phys::response_type
+}
+class phys::slide_response {
+   +{abstract}respond(...): phys::response_type
+}
+
+class phys::event_response {
+   +base: shared_ptr<const phys::collision_response>
+
+   +collided(): event::subscribable<phys::collided_event>
+   +{abstract}respond(...): phys::response_type
+}
+
+entity::behaviour <|-- phys::move_towards_point
+
+class phys::move_towards_point {
+   +speed: double
+   +target: math::vec2
+   
+   +reached_target(): event::subscribable<event::empty_event>
+   #{abstract} tick()
+
+   -simulated_motion: phys::simulated_motion *
+}
+
+phys::simulated_motion -o phys::move_towards_point : "1"
+
+phys::simulated_motion o-- phys::collision_response : "1, shared (no state)"
+
+phys::collision_response ---o phys::event_response : "1, decorating"
+
+class phys::collided_event {
+   +moving: collide::collidable&
+   +hit: collide::collidable&
+   +pos: math::vec2
+   +normal: math::vec2
+   +impact_velocity: math::vec2
+   +rebound_velocity: math::vec2
+   +chosen_response: phys::response_type
+}
+@enduml
