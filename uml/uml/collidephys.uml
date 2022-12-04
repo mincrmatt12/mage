@@ -14,7 +14,7 @@ enum collide::collision_type {
 class collide::collider {
    +kind: collide::collision_type
    +box: math::aabb
-   +height: uint16_t
+   +z_pos: int16_t
 
    +overlaps(const collide::collider&): bool
    +overlaps(const math::aabb&): bool

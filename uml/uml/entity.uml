@@ -92,7 +92,6 @@ event::handler <|-- entity::behaviour : "handler<entity::tick_event>"
 
 class entity::entity_search_params {
    +only_holding_component: const type_info *
-   +only_holding_facet: const type_info *
    +inside_box: math::aabb
    +use_inside_box: bool
 }
