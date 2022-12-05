@@ -1,6 +1,7 @@
 #pragma once
 
 #include "mage/entity/entity.h"
+#include "mage/entity/volume.h"
 #include "target.h"
 #include <mage/entity/component.h>
 #include <mage/data/format.h>
@@ -11,11 +12,10 @@ namespace mage::entity {struct scene;}
 namespace mage::draw {
 	struct camera;
 
-	struct renderable {
+	struct renderable : entity::must_have_box {
 		virtual ~renderable() {};
 
 		virtual void draw(render_target& into) = 0;
-		virtual const math::aabb& get_bounding_box() const = 0;
 
 		enum struct rounding_mode : uint8_t {
 			PreserveSize,       // When drawing, keep the on-screen size from changing due to non-grid aligned positions.
@@ -32,13 +32,16 @@ namespace mage::draw {
 		bool enabled = true;
 	};
 
-	struct renderer : entity::with_facets<entity::component, entity::affects_bounding_box> {
+	struct renderer : entity::component {
 		friend void draw_scene(canvas& target, const camera& camera, entity::scene& scene);
 
 		void add_renderable(std::shared_ptr<renderable>&& r);
 		void remove_renderable(const renderable *which);
+
 		math::aabb get_bounding_box() const override;
 		bool has_bounding_box() const override {return !pieces.empty();}
+	protected:
+		void on_attach() override {};
 	private:
 		std::list<std::shared_ptr<renderable>> pieces;
 	};
@@ -51,6 +54,6 @@ namespace mage::draw {
 		fill_renderable(const math::aabb& box, character c) : box(box), content(c) {}
 
 		void draw(render_target &into) override {into.draw_texture_mapped(box, [&](auto){return content;});}
-		const math::aabb & get_bounding_box() const override {return box;}
+		math::aabb get_bounding_box() const override {return box;}
 	};
 };

@@ -17,7 +17,7 @@ struct half_renderable : mage::draw::renderable {
     void draw(mage::draw::render_target &into) override {into.draw_texture_mapped(box, [&](const mage::math::vec2& o){
             return o.x + o.y < 0.75 ? content[0] : content[1];
     });}
-    const mage::math::aabb & get_bounding_box() const override {return box;}
+    mage::math::aabb get_bounding_box() const override {return box;}
 };
 
 struct test_scene : mage::entity::scene {
@@ -45,7 +45,7 @@ int main() {
         auto * rend = test_1->create_component<mage::draw::renderer>();
         rend->add_renderable(std::make_shared<half_renderable>(mage::math::aabb(mage::math::vec2(-2, -1), mage::math::vec2(4, 2)), mage::draw::character{'#'}, mage::draw::character{'Q'}));
         rend->add_renderable(std::make_shared<mage::draw::fill_renderable>(mage::math::aabb(mage::math::vec2(-6, -2), mage::math::vec2(2, 2)), mage::draw::character{'.'}));
-        ts.add_entity(std::move(test_1));
+        ts.spawn(std::move(test_1));
         ts.run();
     });
 }

@@ -96,7 +96,7 @@ namespace mage::data {
 			using param_type = Enum;
 			constexpr enum_spec(Enum e, const char (&str)[NameLen]) : member(e), name(str) {}
 
-			inline bool load(Enum& tgt, const std::string& key) {
+			inline bool load(Enum& tgt, const std::string& key) const {
 				if (key == name.value) {
 					tgt = member;
 					return true;
@@ -104,7 +104,7 @@ namespace mage::data {
 				return false;
 			}
 
-			inline bool save(const Enum& tgt, std::string& key) {
+			inline bool save(const Enum& tgt, std::string& key) const {
 				if (tgt == member) {
 					key = name.value;
 					return true;

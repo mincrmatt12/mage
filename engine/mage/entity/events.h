@@ -1,5 +1,5 @@
-#include <mage/event/event.h>
+#pragma once
 
 namespace mage::entity::evt {
-	struct tick_event : event::event_base {}; // Tick events are empty.
+	struct tick_event {}; // Tick events are empty.
 };

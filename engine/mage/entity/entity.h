@@ -11,13 +11,6 @@
 #include <ranges>
 
 namespace mage::entity {
-	// Any component implementing this facet may (or may not) have some bounding box contributing
-	// to the overall bounding box of the parent entity.
-	struct affects_bounding_box : facet_base {
-		virtual bool       has_bounding_box() const = 0;
-		virtual math::aabb get_bounding_box() const = 0;
-		// TODO: subscribe() will let callers subscribe to notifications about the bounding box changing.
-	};
 
 	struct entity final : std::enable_shared_from_this<entity> {
 		// Given some component type Component, return an arbitrary component of that type registered on this entity. If no such component exists,
@@ -55,16 +48,6 @@ namespace mage::entity {
 			return new_comp.get();
 		}
 
-		// Lookup a component by facet (TODO)
-		template<typename Facet>
-		std::vector<Facet *> facets_implementing() {
-			std::vector<Facet *> result;
-			for (auto &[_, v] : components) {
-				if (auto r = v->lookup_facet<Facet>()) result.push_back(r);
-			}
-			return result;
-		}
-
 		math::mat3 local_transform() const {
 			return math::mat3::translate(transform.position) * math::mat3::scale(transform.scale) * math::mat3::rotate(transform.angle);
 		}
@@ -81,12 +64,12 @@ namespace mage::entity {
 		math::aabb get_bounding_box() const {
 			math::aabb box; bool f = false;
 			for (const auto& [_, v] : components) {
-				if (auto r = v->lookup_facet<affects_bounding_box>()) {
+				if (v->has_bounding_box()) {
 					if (!f) {
 						f = true;
-						box = r->get_bounding_box();
+						box = v->get_bounding_box();
 					}
-					else box.enlarge_to_contain(r->get_bounding_box());
+					else box.enlarge_to_contain(v->get_bounding_box());
 				}
 			}
 			return box;

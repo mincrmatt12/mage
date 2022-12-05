@@ -5,7 +5,7 @@
 #include "collider.h"
 
 namespace mage::collide {
-	struct collidable : entity::with_facets<entity::component, entity::affects_bounding_box> {
+	struct collidable : entity::component {
 		collider& add_collider(const collider& c) {
 			colliders.push_back(c);
 			return colliders.back();
