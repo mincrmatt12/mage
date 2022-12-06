@@ -2,7 +2,7 @@
 #include <stdexcept>
 
 namespace mage::collide {
-    bool collider::scan(const collider &target, const math::vec2 &offset, math::vec2 &remaining_offset, math::vec2 &hit_normal) {
+    bool collider::scan(const collider& target, const math::vec2& offset, double& travelled, math::vec2& hit_normal) {
         if (kind == CollisionBox && target.kind == CollisionBox) {
             auto inflated_box = math::aabb(box);
             inflated_box.inflate(target.box.siz / 2);
@@ -31,14 +31,12 @@ namespace mage::collide {
             bool tyo = ty >= 0 && ty < 1 && inflated_box.min().x <= typ.x && typ.x <= inflated_box.max().x;
 
             if (txo && (!tyo || tx < ty)) {
-                this->box.pos += offset * tx;
-                remaining_offset = offset * (1 - tx);
+                travelled = tx;
                 hit_normal = dx > 0 ? math::vec2(-1, 0) : math::vec2(1, 0);
                 return true;
             }
             if (tyo && (!txo || ty < tx)) {
-                this->box.pos += offset * ty;
-                remaining_offset = offset * (1 - ty);
+                travelled = ty;
                 hit_normal = dy > 0 ? math::vec2(0, -1) : math::vec2(0, 1);
                 return true;
             }

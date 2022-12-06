@@ -12,6 +12,8 @@ namespace mage::collide {
 			CollisionBox,
 			CollisionCircle
 		} kind = CollisionBox;
+
+		// Like renderers, collision boxes are specified relative to their containing entity.
 		math::aabb box; // circles are inscribed inside the box
 
 		MAKE_POD_FRIEND_LOADER(collider,
@@ -19,16 +21,27 @@ namespace mage::collide {
 			POD_FIELD(box)
 		);
 
-		bool overlaps(collider& other);
-		bool inside(const math::vec2& other);
+		constexpr collider(collision_type kind, const math::aabb& box) : kind(kind), box(box) {}
+		constexpr collider(const math::aabb& box) : box(box) {}
 
-		// Tries to move this collider through offset units, returning false and not updating
-		// if no collision occurs, otherwise, moves until impact and writes remaining velocity component
-		// into remaining_offset
-		bool scan(const collider& target, const math::vec2& offset, math::vec2& remaining_offset, math::vec2& hit_normal);
+		bool overlaps(const collider& other) const;
+		bool inside(const math::vec2& other) const;
+
+		// Finds the longest subsegment of a given offset vector that this collider can travel before (possibly) hitting
+		// the target collider. If no collision would take place, returns false. Otherwise, returns true and sets 
+		// travelled to the fraction of offset that can be safely travelled and hit_normal to a normal vector corresponding
+		// to which face of the target collider was hit.
+		bool scan(const collider& target, const math::vec2& offset, double& travelled, math::vec2& hit_normal);
 
 		math::aabb get_bounding_box() const override {
 			return box;
+		}
+
+		collider world_collider(const math::mat3& world_transform) const {
+			math::vec3 delta = world_transform * box.mid();
+			auto result = box;
+			result.pos += (delta - box.mid());
+			return {kind, result};
 		}
 	};
 
