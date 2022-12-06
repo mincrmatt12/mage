@@ -17,7 +17,12 @@ namespace mage::entity {
         active_scene = this;
 
         while (true) {
+            // Tick all entities
+            for (auto& ent : entities) {
+                ent->tick();
+            }
             loop();
+            // advance the global ticker
             ui::global_environment_cfg.timebase->loop();
         }
 

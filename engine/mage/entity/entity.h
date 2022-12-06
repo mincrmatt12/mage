@@ -1,9 +1,14 @@
 #pragma once
 
+#include "mage/entity/events.h"
+#include "mage/entity/volume.h"
+#include "mage/event/free.h"
+#include "mage/event/source.h"
 #include "mage/math/aabb.h"
 #include "mage/math/mat.h"
 #include "mage/math/vec.h"
 #include <mage/entity/component.h>
+#include <type_traits>
 #include <typeindex>
 #include <vector>
 #include <map>
@@ -11,8 +16,9 @@
 #include <ranges>
 
 namespace mage::entity {
+	struct scene;
 
-	struct entity final : std::enable_shared_from_this<entity> {
+	struct entity final : std::enable_shared_from_this<entity>, must_have_box {
 		// Given some component type Component, return an arbitrary component of that type registered on this entity. If no such component exists,
 		// throw an exception (range_error).
 		template<is_component Component>
@@ -26,6 +32,24 @@ namespace mage::entity {
 
 		component * lookup_component(const std::type_info& component_type);
 		const component * lookup_component(const std::type_info& component_type) const;
+
+		auto lookup_components(const std::type_info& component_type) {
+			return components.equal_range(component_type);
+		}
+
+		const auto lookup_components(const std::type_info& component_type) const {
+			return components.equal_range(component_type);
+		}
+
+		template<is_component Component>
+		auto lookup_components() {
+			return lookup_components(typeid(Component));
+		}
+
+		template<is_component Component>
+		const auto lookup_components() const {
+			return lookup_components(typeid(Component));
+		}
 
 		template<is_component Component>
 		size_t component_count() const {
@@ -61,7 +85,7 @@ namespace mage::entity {
 			return world_transform().translation();
 		}
 
-		math::aabb get_bounding_box() const {
+		math::aabb get_bounding_box() const override {
 			math::aabb box; bool f = false;
 			for (const auto& [_, v] : components) {
 				if (v->has_bounding_box()) {
@@ -101,11 +125,74 @@ namespace mage::entity {
 			return transform.angle;
 		}
 
-	protected:
+		bool is_dead() const {
+			return dead;
+		}
+
+		bool is_spawned() const {
+			return has_spawned;
+		}
+
+		// SIGNALS
+
+		event::subscribable<evt::tick_event> ticked() {
+			return events;
+		}
+
+		event::subscribable<evt::spawned_event> spawned() {
+			return events;
+		}
+
+		event::subscribable<evt::killed_event> killed() {
+			return events;
+		}
+
+		event::subscribable<evt::new_component_event> component_added() {
+			return events;
+		}
+
+		void tick() {
+			events.fire(evt::tick_event{});
+		}
+
+		void spawn(scene * sc) {
+			if (this->scene != nullptr) throw std::logic_error("attempt to respawn");
+			this->scene = sc;
+			events.fire(evt::spawned_event{this});
+		}
+
+		void kill() {
+
+		}
+
+		// HELPERS
+
+		template<typename Func>
+			requires std::is_invocable_v<Func, entity *>
+		void run_once_spawned(Func&& func) {
+			if (is_spawned()) std::forward<Func>(func)(this);
+			else spawned().register_handler(*event::make_one_time_handler<evt::tick_event>([f = std::forward<Func>(func), this](const evt::tick_event&){std::forward<Func>(f)(this);}));
+		}
+
+		entity * get_parent() {
+			return parent;
+		}
+
+		scene * get_scene() {
+			return scene;
+		}
+
+	private:
 		std::multimap<std::type_index, std::shared_ptr<component>> components{};
 		std::vector<entity *> children;
-		entity * parent;
-	private:
+		entity * parent{};
+		scene  * scene{};
+
+		bool dead = false;
+		bool has_spawned = false;
+
+		event::source<evt::tick_event, evt::new_component_event, evt::spawned_event, evt::killed_event> events;
+
 		struct {
 			math::vec2 position{};
 			math::vec2 scale{1};

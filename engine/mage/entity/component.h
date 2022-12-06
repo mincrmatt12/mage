@@ -1,6 +1,8 @@
 #pragma once
 
+#include "mage/entity/events.h"
 #include "mage/entity/volume.h"
+#include "mage/event/handler.h"
 #include <concepts>
 #include <memory>
 #include <stdexcept>
@@ -32,4 +34,14 @@ namespace mage::entity {
 
 	template<typename T>
 	concept is_component = std::derived_from<T, component>;
+
+	struct behaviour : component, event::handler<evt::tick_event> {
+		bool enabled = true;
+
+	protected:
+		virtual void tick() = 0;
+
+		void on_attach() override;
+		void on(const evt::tick_event &e) override {if (enabled) tick();}
+	};
 }

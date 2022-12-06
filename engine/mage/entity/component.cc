@@ -1,4 +1,5 @@
 #include "component.h"
+#include "entity.h"
 
 namespace mage::entity {
     void component::attach(entity * new_parent) {
@@ -6,4 +7,7 @@ namespace mage::entity {
         parent = new_parent;
         on_attach();
     }
-}
+    void behaviour::on_attach() {
+        get_parent_entity()->ticked().register_handler(*this);
+    }
+} 
