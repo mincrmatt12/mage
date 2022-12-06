@@ -1,31 +1,30 @@
 #pragma once
 
-#include "queue.h"
+#include "types.h"
 #include <cstddef>
 
 namespace mage::event {
 	struct handler_base {
-		handler_base();
-		~handler_base();
-
-		template<typename Event>
-		friend struct handler;
+		virtual ~handler_base();
 
 		handler_base(const handler_base&) = delete;
 		handler_base(handler_base&&) = delete;
 
 		handler_base& operator=(const handler_base&) = delete;
 		handler_base& operator=(handler_base&&) = delete;
-	private:
-		size_t token{};
+
+		friend struct event_queue;
+	protected:
+		handler_base();
+
+		const size_t token{};
 	};
 
-	template<typename Event> struct source;
+	template<typename Event> struct subscribable;
 	
 	template<typename Event>
-	struct handler : protected virtual handler_base {
-		using source_type = source<Event>;
-		friend source_type;
+	struct handler : virtual handler_base {
+		friend subscribable<Event>;
 
 		virtual void on(const Event& e) = 0;
 	private:
