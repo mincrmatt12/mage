@@ -1,12 +1,42 @@
 #include "collider.h"
+#include <algorithm>
 #include <stdexcept>
 
 namespace mage::collide {
     bool collider::scan(const collider& target, const math::vec2& offset, double& travelled, math::vec2& hit_normal) {
         if (kind == CollisionBox && target.kind == CollisionBox) {
-            auto inflated_box = math::aabb(box);
-            inflated_box.inflate(target.box.siz / 2);
-            auto origin_pos = target.box.mid();
+            auto inflated_box = math::aabb(target.box);
+            inflated_box.inflate(box.siz / 2);
+            auto origin_pos = box.mid();
+
+            // If we start inside the box, check to see which face we're closest to.
+            if (inflated_box.inside(origin_pos)) {
+                travelled = 0; // already inside, ignore length
+
+                auto mins = {std::abs(origin_pos.x - inflated_box.min().x),
+                             std::abs(origin_pos.x - inflated_box.max().x),
+                             std::abs(origin_pos.y - inflated_box.min().y),
+                             std::abs(origin_pos.y - inflated_box.max().y)};
+                
+                auto which = std::min_element(mins.begin(), mins.end());
+                switch (std::distance(mins.begin(), which)) {
+                    case 0:
+                        hit_normal = {-1, 0};
+                        break;
+                    case 1:
+                        hit_normal = {1, 0};
+                        break;
+                    case 2:
+                        hit_normal = {0, -1};
+                        break;
+                    case 3:
+                        hit_normal = {0, 1};
+                        break;
+                    default:
+                        break;
+                }
+                if (hit_normal.dot(offset) < 0) return true;
+            }
 
             // Work out where ray intersects the inflated_box starting from origin_pos
 

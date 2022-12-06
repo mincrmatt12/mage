@@ -5,6 +5,8 @@
 
 namespace mage::phys {
 	struct physics_params : entity::game_system {
+		using entity::game_system::game_system;
+
 		math::vec2 gravity;
 	};
 }

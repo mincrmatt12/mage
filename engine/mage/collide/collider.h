@@ -24,8 +24,8 @@ namespace mage::collide {
 		constexpr collider(collision_type kind, const math::aabb& box) : kind(kind), box(box) {}
 		constexpr collider(const math::aabb& box) : box(box) {}
 
-		bool overlaps(const collider& other) const;
-		bool inside(const math::vec2& other) const;
+		//bool overlaps(const collider& other) const;
+		//bool inside(const math::vec2& other) const;
 
 		// Finds the longest subsegment of a given offset vector that this collider can travel before (possibly) hitting
 		// the target collider. If no collision would take place, returns false. Otherwise, returns true and sets 

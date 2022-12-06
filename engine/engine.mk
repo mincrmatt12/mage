@@ -21,7 +21,7 @@ ENGINE_BUILD_DIR := $(ENGINE_DIR)/build
 ENGINE_SRC_DIR := $(ENGINE_DIR)/mage
 
 # Initialize globals
-ENGINE_MODULES := data draw entity event math ui collide
+ENGINE_MODULES := data draw entity event math ui collide phys
 ENGINE_MODULE_PATHS := $(foreach dir,$(addprefix $(ENGINE_SRC_DIR)/,$(ENGINE_MODULES)),$(realpath $(dir)))
 
 ENGINE_SRCS := $(foreach mod,$(ENGINE_MODULE_PATHS),$(wildcard $(mod)/*.cc))
@@ -108,6 +108,7 @@ endef
 $(eval $(call ADD_ENGINE_TEST,datatest,data))
 $(eval $(call ADD_ENGINE_TEST,evtest,event))
 $(eval $(call ADD_ENGINE_TEST,rendtest,entity math ui draw event))
+$(eval $(call ADD_ENGINE_TEST,colltest,entity math ui draw event phys collide))
 
 -include $(ENGINE_TEST_DEPS)
 

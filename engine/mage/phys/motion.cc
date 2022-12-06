@@ -44,6 +44,7 @@ namespace mage::phys {
             auto possible_entities = get_parent_entity()->get_scene()->get_entities_in_box(math::aabb::encompass(world_box, end_box));
 
             for (auto &ent : possible_entities) {
+                if (ent == get_parent_entity()) continue;
                 auto their_collidables = ent->lookup_components<collide::collidable>();
                 for (auto x = their_collidables.first; x != their_collidables.second; ++x) {
                     for (auto y = our_collidables.first; y != our_collidables.second; ++y) {
@@ -56,7 +57,7 @@ namespace mage::phys {
                                     .src = yc,
                                     .tgt = xc
                                 };
-                                if (oc.scan(tc, active_vel, potential.offs, potential.normal)) {
+                                if (oc.world_collider(get_parent_entity()->world_transform()).scan(tc.world_collider(ent->world_transform()), active_vel, potential.offs, potential.normal)) {
                                     detected_collisions.push_back(potential);
                                 }
                             }
@@ -82,9 +83,9 @@ namespace mage::phys {
                         // ignoring collision, try next one
                         continue;
                     case response_type::ReactedWithNewVelocity:
-                        velocity = out_vel.normalize() * velocity.length();
+                        velocity = out_vel;
                     case response_type::Reacted:
-                        active_vel = out_vel;
+                        active_vel = out_vel.normalize() * (active_vel.length() * (1 - collision.offs));
                         goto break_inner;
                 }
             }

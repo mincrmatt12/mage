@@ -22,6 +22,7 @@ namespace mage::entity {
 		std::vector<entity *> get_entities_in_box(const math::aabb& box);
 		void spawn(std::shared_ptr<entity> &&entity) {
 			entities.push_back(std::move(entity));
+			entities.back()->spawn(this);
 		}
 
 	protected:

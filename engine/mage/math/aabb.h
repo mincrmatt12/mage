@@ -18,8 +18,15 @@ namespace mage::math {
 		vec2 top() const noexcept {return pos + vec2(0, siz.y);}
 		vec2 right() const noexcept {return pos + vec2(siz.x, 0);}
 
-		aabb& offset(const vec2 &off);
-		aabb& inflate(const vec2 &sz);
+		aabb& offset(const vec2 &off) {
+			pos += off;
+			return *this;
+		}
+		aabb& inflate(const vec2 &sz) {
+			pos -= sz;
+			siz += sz * 2;
+			return *this;
+		}
 		
 		// Returns whether pt/o is inside _this_ (read right-to-left)
 		bool inside(const vec2& pt)  const noexcept;
