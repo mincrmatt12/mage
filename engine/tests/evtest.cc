@@ -1,3 +1,4 @@
+#include "mage/event/free.h"
 #include <iostream>
 #include <mage/event/handler.h>
 #include <mage/event/source.h>
@@ -39,6 +40,9 @@ int main() {
     mage::event::source<my_awesome_event> s1;
 
     s1.register_handler(h1);
+    s1.register_handler(*mage::event::make_one_time_handler<my_awesome_event>([](const my_awesome_event& e){
+        std::cout << "oth: " << e.thing1 << " " << e.thing2 << "\n";
+    }));
     s1.fire(my_awesome_event{3, 4});
 
     {
@@ -63,8 +67,8 @@ int main() {
     {
         test_handler2 h3{"h3"};
         mage::event::source<my_boring_event> s2;
-        s1.register_handler(h3);
-        s2.register_handler(h3);
+        s1.register_handler<my_awesome_event>(h3);
+        s2.register_handler<my_boring_event>(h3);
 
         s1.fire(my_awesome_event{15, 6});
         s2.fire(my_boring_event{3});
