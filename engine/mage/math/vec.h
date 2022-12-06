@@ -7,6 +7,8 @@
 #include <cmath>
 
 namespace mage::math {
+	constexpr inline double small = 0.000001;
+
 	template<typename I>
 		requires std::is_arithmetic_v<I>
 	struct tvec2 {
