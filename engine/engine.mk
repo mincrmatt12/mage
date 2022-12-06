@@ -107,7 +107,7 @@ endef
 
 $(eval $(call ADD_ENGINE_TEST,datatest,data))
 $(eval $(call ADD_ENGINE_TEST,evtest,event))
-$(eval $(call ADD_ENGINE_TEST,rendtest,entity math ui draw))
+$(eval $(call ADD_ENGINE_TEST,rendtest,entity math ui draw event))
 
 -include $(ENGINE_TEST_DEPS)
 
