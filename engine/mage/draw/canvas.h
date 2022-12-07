@@ -8,10 +8,12 @@
 namespace mage::draw {
 	struct character {
 		char c = ' ';
-		uint8_t r{};
-		uint8_t g{};
-		uint8_t b{};
-		uint32_t attributes{};
+		uint8_t r{0xff};
+		uint8_t g{0xff};
+		uint8_t b{0xff};
+		uint8_t br{};
+		uint8_t bg{};
+		uint8_t bb{};
 	};
 
 	// A canvas is a rectangular non-owning span of character+attribute data used to place stuff onto the screen.

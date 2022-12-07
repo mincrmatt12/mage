@@ -1,4 +1,5 @@
 #include "win.h"
+#include "SDL_surface.h"
 
 #include <SDL.h>
 
@@ -29,6 +30,8 @@ namespace mage::ui {
                 tgtpos.y = y * charsz.h;
                 auto srcpos = fnt->get_glyph_box(chr.c);
 
+                SDL_FillRect(tgt, &tgtpos, SDL_MapRGB(tgt->format, chr.br, chr.bg, chr.bb));
+                SDL_SetSurfaceColorMod(fnt_tex.get(), chr.r, chr.g, chr.b);
                 SDL_BlitSurface(fnt_tex.get(), &srcpos, tgt, &tgtpos);
             }
         }

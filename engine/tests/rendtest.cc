@@ -43,8 +43,8 @@ int main() {
         test_scene ts;
         auto test_1 = std::make_shared<mage::entity::entity>();
         auto * rend = test_1->create_component<mage::draw::renderer>();
-        rend->add_renderable(std::make_shared<half_renderable>(mage::math::aabb(mage::math::vec2(-2, -1), mage::math::vec2(4, 2)), mage::draw::character{'#'}, mage::draw::character{'Q'}));
-        rend->add_renderable(std::make_shared<mage::draw::fill_renderable>(mage::math::aabb(mage::math::vec2(-6, -2), mage::math::vec2(2, 2)), mage::draw::character{'.'}));
+        rend->add_renderable(std::make_shared<half_renderable>(mage::math::aabb(mage::math::vec2(-2, -1), mage::math::vec2(4, 2)), mage::draw::character{.c = '#', .bb = 0xff}, mage::draw::character{.c = 'Q', .r = 0xaa, .g=0xaa, .b=0xaa}));
+        rend->add_renderable(std::make_shared<mage::draw::fill_renderable>(mage::math::aabb(mage::math::vec2(-6, -2), mage::math::vec2(2, 2)), mage::draw::character{.c='.', .r=0xff, .g=0xaa, .b=0xaa}));
         ts.spawn(std::move(test_1));
         ts.run();
     });

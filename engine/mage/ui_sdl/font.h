@@ -1,13 +1,15 @@
 #pragma once
 
 #include <SDL_pixels.h>
+#include "SDL_blendmode.h"
+#include "SDL_surface.h"
 #include "wrappers.h"
 
 namespace mage::ui {
 	// Type that wraps a specific font. Each type may be a different font, but that's not a strict requirement.
 	struct bitmap_font {
 		virtual ~bitmap_font() {};
-		// Load the font from rodata (or wherever) into a new sdl surface. The surface MUST be palleted such that pallete colour 0 is foreground and 1 is background
+		// Load the font from rodata (or wherever) into a new sdl surface. The surface should have transparency so that blitting can work properly.
 		// The default colours set do not matter.
 		virtual sdl::surf_ptr load_font_into_memory() const = 0;
 		// Return the region of the texture that corresponds to this character
@@ -23,19 +25,24 @@ namespace mage::ui {
 
 		sdl::surf_ptr load_font_into_memory() const override {
 			// Make a blank surface
-			auto surf = sdl::surf_ptr(SDL_CreateRGBSurface(0, texture_width, texture_height, 8, 0, 0, 0, 0));
+			auto surf = sdl::surf_ptr(SDL_CreateRGBSurface(0, texture_width, texture_height, 32, 
+#if SDL_BYTEORDER == SDL_BIG_ENDIAN
+						0xff000000, 0x00ff0000, 0x0000ff00, 0x000000ff
+#else
+						0x000000ff, 0x0000ff00, 0x00ff0000, 0xff000000
+#endif
+			));
 			// Setup basic colours
-			SDL_Color def[2] {
-				{.r = 0xff, .g = 0xff, .b = 0xff, .a = 0xff},
-				{.r = 0x00, .g = 0x00, .b = 0x00, .a = 0x00}
+			uint32_t def[2] {
+				SDL_MapRGBA(surf->format, 0xff, 0xff, 0xff, 0xff),
+				SDL_MapRGBA(surf->format, 0x00, 0x00, 0x00, 0x00)
 			};
-			if (SDL_SetPaletteColors(surf->format->palette, def, 0, 2)) throw std::runtime_error("couldn't set colours");
 			SDL_LockSurface(surf.get());
-			uint8_t * pixdat = (uint8_t *)surf->pixels;
+			uint32_t * pixdat = (uint32_t *)surf->pixels;
 			for (int prow = 0; prow < texture_height; ++prow) {
 				for (int pcol = 0; pcol < texture_width; ++pcol) {
 					uint8_t color = (Data[(pcol / 8) + prow * (texture_width / 8) ] & (1 << (pcol % 8))) ? 0 : 1;
-					pixdat[prow * surf->pitch + pcol] = color;
+					pixdat[prow * surf->pitch / sizeof(uint32_t) + pcol] = def[color];
 				}
 			}
 			SDL_UnlockSurface(surf.get());
