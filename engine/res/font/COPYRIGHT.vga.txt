@@ -1,0 +1,7 @@
+The TTF packaging of the VGA bitmap fonts used in this project are licensed under CC-BY-SA 3.0, and so their
+source must be credited.
+
+They are taken from https://int10h.org/oldschool-pc-fonts/.
+
+The files they are used to generate, mage/ui_sdl/font_vga{816,914}.{h,cpp} are generated during the build process if missing (although
+in the versions that are submitted to Marmoset they should be up to date).
