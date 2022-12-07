@@ -3,6 +3,7 @@
 #include <map>
 #include <list>
 #include <typeindex>
+#include <stddef.h>
 
 namespace mage::event {
 	using token_pair = std::pair<size_t, std::type_index>;

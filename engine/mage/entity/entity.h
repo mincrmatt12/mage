@@ -13,7 +13,6 @@
 #include <vector>
 #include <map>
 #include <memory>
-#include <ranges>
 
 namespace mage::entity {
 	struct scene;
