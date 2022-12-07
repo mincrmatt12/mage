@@ -39,7 +39,7 @@ namespace mage::phys {
             std::vector<collision_record> detected_collisions;
 
             auto world_box = get_parent_entity()->world_transform() * get_parent_entity()->get_bounding_box();
-            auto end_box = world_box; end_box.offset(velocity);
+            auto end_box = world_box; end_box.offset(active_vel);
 
             auto possible_entities = get_parent_entity()->get_scene()->get_entities_in_box(math::aabb::encompass(world_box, end_box));
 
@@ -53,6 +53,7 @@ namespace mage::phys {
 
                         for (auto oc : yc->get_colliders()) {
                             for (auto tc : xc->get_colliders()) {
+                                if (oc.layer != tc.layer) continue;
                                 collision_record potential{
                                     .src = yc,
                                     .tgt = xc
@@ -74,18 +75,19 @@ namespace mage::phys {
 
             auto old_pos = get_parent_entity()->position();
             for (auto &collision : detected_collisions) {
-                math::vec2 out_vel = active_vel;
+                math::vec2 out_vel = active_vel * (1 - collision.offs);
+                math::vec2 new_vel = velocity;
                 
                 get_parent_entity()->position() = old_pos + collision.offs * active_vel;
 
-                switch (response->respond(*collision.src, *collision.tgt, velocity, out_vel, collision.normal)) {
+                switch (response->respond(*collision.src, *collision.tgt, out_vel, new_vel, collision.normal)) {
                     case response_type::Ignore:
                         // ignoring collision, try next one
                         continue;
                     case response_type::ReactedWithNewVelocity:
-                        velocity = out_vel;
+                        velocity = new_vel;
                     case response_type::Reacted:
-                        active_vel = out_vel.normalize() * (active_vel.length() * (1 - collision.offs));
+                        active_vel = out_vel;
                         goto break_inner;
                 }
             }

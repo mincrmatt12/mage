@@ -57,8 +57,8 @@ namespace mage::collide {
             math::vec2 txp = origin_pos + offset * tx;
             math::vec2 typ = origin_pos + offset * ty;
 
-            bool txo = tx >= 0 && tx < 1 && inflated_box.min().y <= txp.y && txp.y <= inflated_box.max().y;
-            bool tyo = ty >= 0 && ty < 1 && inflated_box.min().x <= typ.x && typ.x <= inflated_box.max().x;
+            bool txo = tx > 0 && tx < 1 && inflated_box.min().y <= txp.y && txp.y <= inflated_box.max().y;
+            bool tyo = ty > 0 && ty < 1 && inflated_box.min().x <= typ.x && typ.x <= inflated_box.max().x;
 
             if (txo && (!tyo || tx < ty)) {
                 travelled = tx;

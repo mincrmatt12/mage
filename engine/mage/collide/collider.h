@@ -16,6 +16,8 @@ namespace mage::collide {
 		// Like renderers, collision boxes are specified relative to their containing entity.
 		math::aabb box; // circles are inscribed inside the box
 
+		int16_t layer = 0;
+
 		MAKE_POD_FRIEND_LOADER(collider,
 			POD_FIELD(kind),
 			POD_FIELD(box)

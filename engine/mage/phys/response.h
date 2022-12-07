@@ -15,27 +15,42 @@ namespace mage::phys {
 		virtual ~collision_response() {}
 		// Respond is called _after_ the moving_object has been advanced to the new location and is allowed to modify the moving object (although touching its position is likely to bork
 		// things)
-		virtual response_type respond(collide::collidable& moving_object, collide::collidable& hit_object, const math::vec2& old_velocity_vec, math::vec2& new_velocity_vector, const math::vec2& normal) = 0;
+		virtual response_type respond(collide::collidable& moving_object, collide::collidable& hit_object, math::vec2& eph_vel_vec, math::vec2& cont_vel_vec, const math::vec2& normal) = 0;
 	};
 
-	struct stop_response : collision_response {};
+	struct stop_response : collision_response {
+		stop_response() {}
+
+		response_type respond(collide::collidable &moving_object, collide::collidable &hit_object, math::vec2 &eph_vel_vec, math::vec2 &cont_vel_vec, const math::vec2 &normal) override {
+			eph_vel_vec = 0;
+			return response_type::Reacted;
+		}
+	};
 	struct halt_response : collision_response {
 		halt_response() {}
 
-		response_type respond(collide::collidable &moving_object, collide::collidable &hit_object, const math::vec2 &old_velocity_vec, math::vec2 &new_velocity_vector, const math::vec2 &normal) override {
+		response_type respond(collide::collidable &moving_object, collide::collidable &hit_object, math::vec2 &old_velocity_vec, math::vec2 &new_velocity_vector, const math::vec2 &normal) override {
 			new_velocity_vector = 0;
+			old_velocity_vec = 0;
 			return response_type::ReactedWithNewVelocity;
 		}
 	};
-	struct slide_response : collision_response {};
+	struct slide_response : collision_response {
+		slide_response() {}
+
+		response_type respond(collide::collidable &moving_object, collide::collidable &hit_object, math::vec2 &eph_vel_vec, math::vec2 &cont_vel_vec, const math::vec2 &normal) override {
+			eph_vel_vec = eph_vel_vec - normal * eph_vel_vec.dot(normal);
+			return response_type::Reacted;
+		}
+	};
 	struct bounce_response : collision_response {
 		bounce_response() {}
 
-		response_type respond(collide::collidable &moving_object, collide::collidable &hit_object, const math::vec2 &old_velocity_vec, math::vec2 &new_velocity_vector, const math::vec2 &normal) override {
-			new_velocity_vector = old_velocity_vec - 2 * normal * (normal.dot(old_velocity_vec));
+		response_type respond(collide::collidable &moving_object, collide::collidable &hit_object, math::vec2 &old_velocity_vec, math::vec2 &new_velocity_vector, const math::vec2 &normal) override {
+			new_velocity_vector = new_velocity_vector - 2 * normal * (normal.dot(new_velocity_vector));
+			old_velocity_vec = old_velocity_vec - 2 * normal * (normal.dot(old_velocity_vec));
 			return response_type::ReactedWithNewVelocity;
 		}
 	};
-	struct filter_response : collision_response {};
 	struct event_response : collision_response {};
 }
