@@ -13,7 +13,8 @@ endif
 ENGINE_DIR := $(realpath $(ENGINE_DIR))
 
 # Global compile flags
-LDFLAGS += -g -fsanitize=address
+LDFLAGS += -g 
+#LDFLAGS += -fsanitize=address
 CXXFLAGS += -std=c++20 -MMD -Wall ${LDFLAGS}
 CXX := clang++
 
