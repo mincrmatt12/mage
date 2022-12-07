@@ -29,7 +29,7 @@ namespace mage::ui {
             keystates[kc] = input_state::Pressed;
         }
 
-        napms(20);
+        napms(50);
     }
 
     input_state terminal::key_state(int kc) {

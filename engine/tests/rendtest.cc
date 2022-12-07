@@ -4,7 +4,7 @@
 #include "mage/draw/impl.h"
 #include "mage/math/aabb.h"
 #include "mage/math/mat.h"
-#include "mage/ui_ncurses/default.h"
+#include "mage/ui_sdl/default.h"
 #include "mage/ui/environment.h"
 #include <mage/entity/scene.h>
 
@@ -24,9 +24,9 @@ struct test_scene : mage::entity::scene {
     void loop() override {
         ++ticks;
         auto& frame = mage::ui::global_environment_cfg.screen->begin_frame();
-        double zoom = cos(ticks / 20.) + 2.5;
+        double zoom = cos(ticks / 10.) + 2.5;
         mage::draw::camera testcamera{
-            .view_transform = mage::math::mat3::rotate(ticks / 80.) * mage::math::mat3::scale(zoom) * mage::math::mat3::translate(mage::math::vec2(-sin(ticks / 30.) * 5, 0)),
+            .view_transform = mage::math::mat3::rotate(ticks / 40.) * mage::math::mat3::scale(zoom) * mage::math::mat3::translate(mage::math::vec2(-sin(ticks / 15.) * 5, 0)),
             .clipping = mage::math::aabb(mage::math::vec2(-20, -20), mage::math::vec2(40, 40))
         };
 
@@ -39,7 +39,7 @@ struct test_scene : mage::entity::scene {
 };
 
 int main() {
-    mage::ui::run_with_terminal_cfg([](){
+    mage::ui::run_with_sdl_cfg(800, 800, [](){
         test_scene ts;
         auto test_1 = std::make_shared<mage::entity::entity>();
         auto * rend = test_1->create_component<mage::draw::renderer>();
