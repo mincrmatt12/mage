@@ -23,7 +23,17 @@ namespace mage::ui {
     }
 
     void terminal::loop() {
+        int kc;
+        keystates.clear();
+        while ((kc = getch()) != ERR) {
+            keystates[kc] = input_state::Pressed;
+        }
+
         napms(20);
+    }
+
+    input_state terminal::key_state(int kc) {
+        return keystates.contains(kc) ? keystates.at(kc) : input_state::Unpressed;
     }
 
     terminal::terminal() {
@@ -31,6 +41,7 @@ namespace mage::ui {
         noecho();
         curs_set(0);
         clear();
+        timeout(0);
     }
 
     terminal::~terminal() {

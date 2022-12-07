@@ -5,7 +5,7 @@
 #include "mage/phys/motion.h"
 #include "mage/math/aabb.h"
 #include "mage/math/mat.h"
-#include "mage/ui/default.h"
+#include <mage/ui_ncurses/default.h>
 #include "mage/ui/environment.h"
 #include <mage/entity/scene.h>
 
@@ -30,7 +30,7 @@ struct test_scene : mage::entity::scene {
         ++ticks;
         auto& frame = mage::ui::global_environment_cfg.screen->begin_frame();
         mage::draw::camera testcamera{
-            .view_transform = mage::math::mat3::rotate(0.2),
+            .view_transform = mage::math::mat3::rotate(0.0),
             .clipping = mage::math::aabb(mage::math::vec2(-15, -10), mage::math::vec2(30, 20))
         };
 
@@ -43,7 +43,7 @@ struct test_scene : mage::entity::scene {
 };
 
 int main() {
-    mage::ui::run_with_default_cfg([](){
+    mage::ui::run_with_terminal_cfg([](){
         test_scene ts;
         auto test_1 = std::make_shared<mage::entity::entity>();
         auto * rend = test_1->create_component<mage::draw::renderer>();
@@ -59,10 +59,10 @@ int main() {
         rend2->add_renderable(std::make_shared<mage::draw::fill_renderable>(box2, mage::draw::character{'.'}));
         test_2->position() = {-5, -5};
         auto * mover = test_2->create_component<mage::phys::simulated_motion>();
-        mover->velocity = mage::math::vec2(0.1, 0.2) * 0.5;
+        mover->velocity = mage::math::vec2(0.3, 0.2) * 0.8;
         auto * collidable2 = test_2->create_component<mage::collide::collidable>();
         collidable2->add_collider(mage::collide::collider(box2));
-        mover->response = std::make_shared<mage::phys::bounce_response>();
+        mover->response = std::make_shared<mage::phys::slide_response>();
         ts.spawn(std::move(test_2));
         
         ts.run();

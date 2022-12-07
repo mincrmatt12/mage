@@ -1,6 +1,6 @@
 #pragma once
 
-#include "mage/ui/environment.h"
+#include <mage/ui/environment.h>
 #include <mage/draw/canvas.h>
 
 namespace mage::ui {
@@ -24,7 +24,10 @@ namespace mage::ui {
 		void end_frame() override;
 
 		void loop() override;
+
+		input_state key_state(int keycode) override;
 	private:
 		std::unique_ptr<terminal_canvas> active_canvas;
+		std::unordered_map<int, input_state> keystates;
 	};
 };

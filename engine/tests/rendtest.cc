@@ -4,7 +4,7 @@
 #include "mage/draw/impl.h"
 #include "mage/math/aabb.h"
 #include "mage/math/mat.h"
-#include "mage/ui/default.h"
+#include "mage/ui_ncurses/default.h"
 #include "mage/ui/environment.h"
 #include <mage/entity/scene.h>
 
@@ -39,7 +39,7 @@ struct test_scene : mage::entity::scene {
 };
 
 int main() {
-    mage::ui::run_with_default_cfg([](){
+    mage::ui::run_with_terminal_cfg([](){
         test_scene ts;
         auto test_1 = std::make_shared<mage::entity::entity>();
         auto * rend = test_1->create_component<mage::draw::renderer>();
