@@ -13,15 +13,16 @@ endif
 ENGINE_DIR := $(realpath $(ENGINE_DIR))
 
 # Global compile flags
-LDFLAGS += -g
+LDFLAGS += -g -fsanitize=address
 CXXFLAGS += -std=c++20 -MMD -Wall ${LDFLAGS}
 CXX := clang++
 
 ENGINE_BUILD_DIR := $(ENGINE_DIR)/build
 ENGINE_SRC_DIR := $(ENGINE_DIR)/mage
+ENGINE_RES_DIR := $(ENGINE_DIR)/res
 
 # Initialize globals
-ENGINE_MODULES := data draw entity event math ui collide phys
+ENGINE_MODULES := data draw entity event math phys collide ui ui_ncurses ui_sdl
 ENGINE_MODULE_PATHS := $(foreach dir,$(addprefix $(ENGINE_SRC_DIR)/,$(ENGINE_MODULES)),$(realpath $(dir)))
 
 ENGINE_SRCS := $(foreach mod,$(ENGINE_MODULE_PATHS),$(wildcard $(mod)/*.cc))
@@ -39,18 +40,22 @@ $(ENGINE_BUILD_DIR)/libmage${1}.a: $$(filter $(ENGINE_BUILD_DIR)/${1}/%.o,$(ENGI
 	echo "   AR" libmage${1}.a
 	$(AR) rcs $$@ $$^
 
+$$(filter $(ENGINE_BUILD_DIR)/${1}/%.o,$(ENGINE_OBJECTS)): $(ENGINE_BUILD_DIR)/%.o: $(ENGINE_SRC_DIR)/%.cc
+	echo "  CXX" mage/$$*.cc
+	$(CXX) $$(CXXFLAGS) $$(ENGINE_LIB_${1}_CXXFLAGS) -c -o $$@ $$<
+
 ENGINE_LIB_${1} := $(ENGINE_BUILD_DIR)/libmage${1}.a
 ENGINE_LIB_${1}_LDFLAGS := $(ENGINE_BUILD_DIR)/libmage${1}.a
 ENGINE_LIB_${1}_CXXFLAGS := 
 endef
 
 $(foreach mod,$(ENGINE_MODULES),$(eval $(call ADD_MODULE_LIB,$(mod))))
-ENGINE_LIB_ui_LDFLAGS += $(shell ncurses6-config --libs)
-ENGINE_LIB_ui_CXXFLAGS += $(shell ncurses6-config --cflags)
 
-$(ENGINE_OBJECTS): $(ENGINE_BUILD_DIR)/%.o: $(ENGINE_SRC_DIR)/%.cc
-	echo "  CXX" mage/$*.cc
-	$(CXX) $(CXXFLAGS) -c -o $@ $<
+ENGINE_LIB_ui_ncurses_LDFLAGS += $(shell ncurses6-config --libs)
+ENGINE_LIB_ui_ncurses_CXXFLAGS += $(shell ncurses6-config --cflags)
+
+ENGINE_LIB_ui_sdl_LDFLAGS += $(shell pkg-config sdl2 --libs)
+ENGINE_LIB_ui_sdl_CXXFLAGS += $(shell pkg-config sdl2 --cflags)
 
 $(ENGINE_OBJECTS) $(ENGINE_LIBS): | $(ENGINE_BUILD_DIR)
 
@@ -81,8 +86,19 @@ $$(ENGINE_TOOL_${1}): $(ENGINE_DIR)/tools/${1}.cc $$(ENGINE_TOOL_${1}_LIBS) | $(
 endef
 
 $(eval $(call ADD_ENGINE_TOOL,bin2text,data))
+$(eval $(call ADD_ENGINE_TOOL,fnt2src,))
+ENGINE_TOOL_fnt2src_FLAGS += $(shell pkg-config freetype2 --libs --cflags)
 
 -include $(ENGINE_TOOL_DEPS)
+
+define ADD_SDL_FONT
+$(ENGINE_SRC_DIR)/ui_sdl/font_${1}.cc: $(ENGINE_RES_DIR)/font/${1}.ttf $$(ENGINE_TOOL_fnt2src)
+	echo "  FNT" ${1} 
+	$(ENGINE_TOOL_fnt2src) $(ENGINE_RES_DIR)/font/${1}.ttf ${2} ${3} ${1} $(ENGINE_SRC_DIR)/ui_sdl/font_${1}
+endef
+
+$(eval $(call ADD_SDL_FONT,vga816,8,16))
+$(eval $(call ADD_SDL_FONT,vga914,9,14))
 
 ENGINE_TEST_SRCS := $(wildcard $(ENGINE_DIR)/tests/*.cc)
 ENGINE_TEST_SRCS := $(foreach src,$(ENGINE_TEST_SRCS),$(patsubst $(ENGINE_DIR)/tests/%,%,$(src)))
@@ -107,8 +123,8 @@ endef
 
 $(eval $(call ADD_ENGINE_TEST,datatest,data))
 $(eval $(call ADD_ENGINE_TEST,evtest,event))
-$(eval $(call ADD_ENGINE_TEST,rendtest,entity math ui draw event))
-$(eval $(call ADD_ENGINE_TEST,colltest,entity math ui draw event phys collide))
+$(eval $(call ADD_ENGINE_TEST,rendtest,entity math draw event ui_ncurses ui))
+$(eval $(call ADD_ENGINE_TEST,colltest,entity math draw event phys collide ui_ncurses ui))
 
 -include $(ENGINE_TEST_DEPS)
 
