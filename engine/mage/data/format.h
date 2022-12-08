@@ -28,6 +28,9 @@ namespace mage::data {
 		// create the underlying object.
 		virtual std::shared_ptr<void> resolve_object(std::unique_ptr<params_base> params_blob, serializer&) const = 0;
 
+		// Does this schema support serializing from an existing object?
+		virtual bool supports_serializing() const = 0;
+
 		// Given an existing instance of the object of this schema's type and a serializer to mark references,
 		// create the parameter blob.
 		virtual std::unique_ptr<params_base> create_params(const void * object, serializer&) const = 0;
@@ -64,13 +67,18 @@ namespace mage::data {
 		// This concept is satisfied by types which implement all the requirements to subclass serializable (i.e. the params_t typedef
 		// and static members). Used to make cleaner error messages.
 		template<typename Obj>
-		concept implements_serializable_statics = requires {typename Obj::params_t;} && requires(typename Obj::params_t&& params, serializer& s) {
+		concept implements_serializable_statics = requires {typename Obj::params_t;} && requires(typename Obj::params_t&& params, serializer& s, Obj& obj) {
 			{Obj::create_from_params(std::move(params), s)} -> std::same_as<std::shared_ptr<Obj>>;
 		} && std::derived_from<typename Obj::params_t, params_base> && std::is_default_constructible_v<typename Obj::params_t>;
+
+		template<typename Obj>
+		concept implements_saving_statics = requires (Obj& obj, serializer& s) {
+			{obj.serialize_to_params(s)} -> std::same_as<std::unique_ptr<typename Obj::params_t>>;
+		};
 	}
 
-	template<typename Obj, typename... Bases>
-	struct register_serializable;
+	template<detail::implements_serializable_statics Obj, typename... Bases>
+	class register_serializable;
 
 	// Given the human-readable/serialized name of a type, get the corresponding schema_base interface to it, or throw range_error.
 	const schema_base& lookup_schema_for(const std::string& type_name);
@@ -85,8 +93,8 @@ namespace mage::data {
 			// While the type has to be declared in the header for template reasons, we only want a select number of interfaces
 			// to actually get direct access to the maps, so friendship is used to permit this.
 
-			template<typename Obj, typename... Bases>
-			friend struct ::mage::data::register_serializable;
+			template<detail::implements_serializable_statics Obj, typename... Bases>
+			friend class ::mage::data::register_serializable;
 			friend const schema_base& ::mage::data::lookup_schema_for(const std::string& type_name);
 			friend const schema_base& ::mage::data::lookup_schema_for(const std::type_info& type_id);
 		private:
@@ -102,33 +110,20 @@ namespace mage::data {
 		};
 	}
 
-	// Base interface which anything that wants to be serialized by serializer must inherit from. Uses CRTP, so some type
-	// 
-	// struct Thing : Interface {};
+	// Useable as 
 	//
-	// must inherit as
+	// static auto my_component = register_serializable<Thing, Component>("name");
 	//
-	// struct Thing : Interface, serializable<Thing, Interface> {};
+	// to register a given serializable type into the global registry.
 	//
-	// as well as provide (in addition to the virtual serialize method):
+	// Thing must provide:
 	//  - a public typedef params_t corresponding to the parameter blob type which should inherit from params_Base
 	//  - a static function create_from_params which should convert a parameter blob into a new instance of the object
 	//    returned as a shared_ptr to Obj.
-	//
-	// In order for anything to actually serialize/deserialize as this type, there must also be a static global of 
-	// type register_serializable<Obj, Bases...> instantiated in some translation unit. In general this is accomplished simply
-	// by 
-	//
-	// static auto register_my_thing = register_serializable<Thing, Interface>("mygame::Thing");
-	template<typename Obj, typename... Bases>
-	struct serializable {
-		// Given a serializer, construct the parameter blob for this object.
-		virtual std::unique_ptr<params_base> serialize(serializer &) const = 0;
-
-	private:
-		// Only the registerer object is supposed to be able to obtain the implementation of schema directly.
-		friend register_serializable<Obj, Bases...>;
-
+	// and may provide
+	//  - a member function serialize_to_params(s) which returns a unique_ptr<params_t>
+	template<detail::implements_serializable_statics Obj, typename... Bases>
+	class register_serializable {
 		class schema : public schema_base {
 			const std::type_info* const bases[sizeof...(Bases)] = {&typeid(Bases)...};
 		public:
@@ -159,12 +154,15 @@ namespace mage::data {
 				// We place this static assert here so that it stops compilation _before_ all the unreadable error messages
 				// from things not existing show up. In general it should be moved if other things depending on params_t or create_from_params appear
 				// earlier in the file.
-				static_assert(detail::implements_serializable_statics<Obj>, "Serializable interface not satisfied; does create_from_params and params_t exist?");
 				using ::mage::data::from_value_t; // setup for ADL.
 				using params_t = typename Obj::params_t;
 				auto res = std::make_unique<params_t>(); // Create a blank instance of the params_t. params_t is required to be default constructible.
 				from_value_t(*res, v, s);
 				return std::move(res);
+			}
+
+			bool supports_serializing() const override {
+				return detail::implements_saving_statics<Obj>;
 			}
 
 			std::shared_ptr<void> resolve_object(std::unique_ptr<params_base> params_blob, serializer &s) const override {
@@ -174,31 +172,31 @@ namespace mage::data {
 			}
 
 			std::unique_ptr<params_base> create_params(const void *object, serializer &s) const override {
-				const Obj * the_ptr = reinterpret_cast<const Obj *>(object); // object is required by precondition to be pointing directly at Obj.
-				return the_ptr->serialize(s);
+				if constexpr (detail::implements_saving_statics<Obj>) {
+					const Obj * the_ptr = reinterpret_cast<const Obj *>(object); // object is required by precondition to be pointing directly at Obj.
+					return the_ptr->serialize_to_params(s);
+				}
+				else {
+					throw format_error("cannot serialize unserializable type (is serialize_to_params present?)");
+				}
 			}
 
 			value_t store_params(std::unique_ptr<params_base> params_blob, serializer &s) const override {
 				using ::mage::data::to_value_t;
 				using params_t = typename Obj::params_t;
-				return to_value_t(static_cast<const params_t &>(*params_blob), s); // Strictly speaking this cast isn't enforced by precondition but it's
-																				   // the implementing type's problem if it returns the wrong type.
+				return to_value_t(static_cast<const params_t &>(*params_blob), s); 
 			}
 		};
-	};
-
-	// Useable as 
-	//
-	// static auto my_component = register_serializable<MYcomponent, Component>("name");
-	//
-	// to register a given serializable type into the global registry.
-	template<typename Obj, typename... Bases>
-	struct register_serializable {
+	public:
 		register_serializable(const char *name) {
 			if (detail::schema_registry::is_type_already_registered(typeid(Obj))) return;
-			detail::schema_registry::register_new_schema_for(typeid(Obj), name, std::move(std::make_unique<typename serializable<Obj, Bases...>::schema>(name)));
+			detail::schema_registry::register_new_schema_for(typeid(Obj), name, std::move(std::make_unique<schema>(name)));
 		}
 	};
+
+	// Helper to sanity check the serialize_to_params is present.
+	template<detail::implements_saving_statics Obj, typename ...Bases>
+	using register_saveable = register_serializable<Obj, Bases...>;
 
 	template<typename Obj>
 	const schema_base& lookup_schema_for() {
