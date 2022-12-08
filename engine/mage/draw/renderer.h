@@ -26,10 +26,14 @@ namespace mage::draw {
 		virtual rounding_mode get_rounding_mode() const noexcept {
 			return rounding_mode::PreserveSize;
 		}
-		
+
 		// If false, this renderable will be skipped. Far more efficient than remove_renderable, but won't affect the bounding box
 		// of the entity.
 		bool enabled = true;
+
+		// Sets the "height above the screen" of this renderable. Higher numbers have priority
+		// over lower numbers
+		int16_t height{};
 	};
 
 	struct renderer : entity::component {
@@ -40,6 +44,10 @@ namespace mage::draw {
 
 		math::aabb get_bounding_box() const override;
 		bool has_bounding_box() const override {return !pieces.empty();}
+
+		void set_all_height(int16_t to) {
+			for (auto& p : pieces) p->height = to;
+		}
 	protected:
 		void on_attach() override {};
 	private:

@@ -8,6 +8,8 @@ namespace mage::draw {
         auto normalizing_transform = math::mat3::scale(math::vec2(target.width, target.height) / camera.clipping.siz) * math::mat3::translate(-camera.clipping.min());
         auto screen_clipping_box = math::aabb({}, {(double)target.width, (double)target.height});
 
+        z_buffer height_buffer{target};
+
         for (auto* entity : scene.get_entities_in_box(camera.world_clip_box())) {
             auto rend = entity->lookup_component<renderer>();
             if (!rend) continue;
@@ -31,10 +33,11 @@ namespace mage::draw {
                 sy = std::min(sy, target.height - by - 1);
                 if (sx == 0 || sy == 0) continue;
                 auto target_canvas = target.subcanvas(bx, by, sx, sy);
+                z_buffer_proxy target_proxy{height_buffer, bx, by, *target_canvas, piece->height};
 
                 // TODO: handle rounding modes
                 render_target tgt {
-                    .texture = *target_canvas,
+                    .texture = target_proxy,
                     .texture_map = piece_screen_transform,
                     .view_map = screen_piece_transform
                 };
