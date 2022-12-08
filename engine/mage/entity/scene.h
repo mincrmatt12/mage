@@ -2,12 +2,13 @@
 
 #include "system.h"
 #include "entity.h"
+#include <deque>
 #include <vector>
 
 #include <mage/math/aabb.h>
 
 namespace mage::entity {
-	struct scene {
+	struct scene : private entity_collection {
 		void run();
 
 		static scene& get_active_scene() {
@@ -20,14 +21,18 @@ namespace mage::entity {
 		}
 
 		std::vector<entity *> get_entities_in_box(const math::aabb& box);
-		void spawn(std::shared_ptr<entity> &&entity) {
-			entities.push_back(std::move(entity));
-			entities.back()->spawn(this);
+		void spawn(const std::shared_ptr<entity> &entity) {
+			entity->spawn(this, this);
 		}
 
 		size_t ticks_since_start() {
 			return ticks;
 		}
+
+		using entity_collection::component_added;
+		using entity_collection::component_removed;
+		using entity_collection::entity_added;
+		using entity_collection::entity_removed;
 
 	protected:
 		template<std::derived_from<game_system> System, typename ...Args>
@@ -42,7 +47,6 @@ namespace mage::entity {
 
 	private:
 		std::map<std::type_index, std::unique_ptr<game_system>> systems;
-		std::vector<std::shared_ptr<entity>> entities;
 
 		static scene * active_scene;
 

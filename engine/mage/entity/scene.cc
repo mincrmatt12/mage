@@ -25,6 +25,9 @@ namespace mage::entity {
             // advance the global ticker
             ui::global_environment_cfg.timebase->loop();
             ++ticks;
+            // cleanup killed entities
+            this->garbage_collect_entities();
+            if (ui::global_environment_cfg.input->wants_to_exit()) break;
         }
 
         active_scene = parent;

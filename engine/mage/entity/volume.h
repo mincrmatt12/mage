@@ -14,7 +14,7 @@ namespace mage::entity {
 			for (; begin != end; ++begin) {
 				auto x = *begin;
 				if (!x->has_bounding_box()) continue;
-				if (!f) result = x->get_bounding_box();
+				if (!f) {result = x->get_bounding_box(); f = true;}
 				else result.enlarge_to_contain(x->get_bounding_box());
 			}
 			return result;
@@ -27,7 +27,7 @@ namespace mage::entity {
 			for (; begin != end; ++begin) {
 				auto x = *begin;
 				if (!x.has_bounding_box()) continue;
-				if (!f) result = x.get_bounding_box();
+				if (!f) {result = x.get_bounding_box(); f = true;}
 				else result.enlarge_to_contain(x.get_bounding_box());
 			}
 			return result;

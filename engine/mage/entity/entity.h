@@ -7,6 +7,7 @@
 #include "mage/math/aabb.h"
 #include "mage/math/mat.h"
 #include "mage/math/vec.h"
+#include <deque>
 #include <mage/entity/component.h>
 #include <type_traits>
 #include <typeindex>
@@ -16,6 +17,46 @@
 
 namespace mage::entity {
 	struct scene;
+
+	struct entity_collection {
+		using handle_t = std::list<std::shared_ptr<entity>>::iterator;
+
+	protected:
+		std::list<std::shared_ptr<entity>> entities;
+		std::deque<handle_t> killed_pending_cleanup;
+
+		void garbage_collect_entities() {
+			while (!killed_pending_cleanup.empty()) {
+				entities.erase(killed_pending_cleanup.front());
+				killed_pending_cleanup.pop_front();
+			}
+		}
+
+	public:
+		handle_t spawn(std::shared_ptr<entity>&& ent) {
+			entities.push_front(ent);
+			return entities.begin();
+		}
+
+		void remove(handle_t it) {
+			killed_pending_cleanup.push_back(it);
+		}
+
+		event::source<evt::del_component_event, evt::new_component_event, evt::spawned_event, evt::killed_event> events;
+
+		event::subscribable<evt::del_component_event> component_removed() {
+			return events;
+		}
+		event::subscribable<evt::new_component_event> component_added() {
+			return events;
+		}
+		event::subscribable<evt::spawned_event> entity_added() {
+			return events;
+		}
+		event::subscribable<evt::killed_event> entity_removed() {
+			return events;
+		}
+	};
 
 	struct entity final : std::enable_shared_from_this<entity>, must_have_box {
 		// Given some component type Component, return an arbitrary component of that type registered on this entity. If no such component exists,
@@ -84,19 +125,7 @@ namespace mage::entity {
 			return world_transform().translation();
 		}
 
-		math::aabb get_bounding_box() const override {
-			math::aabb box; bool f = false;
-			for (const auto& [_, v] : components) {
-				if (v->has_bounding_box()) {
-					if (!f) {
-						f = true;
-						box = v->get_bounding_box();
-					}
-					else box.enlarge_to_contain(v->get_bounding_box());
-				}
-			}
-			return box;
-		}
+		math::aabb get_bounding_box() const override;
 
 		// TODO: make these reactive
 
@@ -132,6 +161,10 @@ namespace mage::entity {
 			return has_spawned;
 		}
 
+		bool is_alive() const {
+			return !dead && has_spawned;
+		}
+
 		// SIGNALS
 
 		event::subscribable<evt::tick_event> ticked() {
@@ -154,15 +187,8 @@ namespace mage::entity {
 			events.fire(evt::tick_event{});
 		}
 
-		void spawn(scene * sc) {
-			if (this->scene != nullptr) throw std::logic_error("attempt to respawn");
-			this->scene = sc;
-			events.fire(evt::spawned_event{this});
-		}
-
-		void kill() {
-
-		}
+		void kill();
+		void spawn(scene *sc, entity_collection *ec);
 
 		// HELPERS
 
@@ -170,7 +196,15 @@ namespace mage::entity {
 			requires std::is_invocable_v<Func, entity *>
 		void run_once_spawned(Func&& func) {
 			if (is_spawned()) std::forward<Func>(func)(this);
-			else spawned().register_handler(*event::make_one_time_handler<evt::tick_event>([f = std::forward<Func>(func), this](const evt::tick_event&){std::forward<Func>(f)(this);}));
+			else {
+				std::function<void (entity *)> tgt = std::forward<Func>(func);
+				spawned().register_handler(static_cast<event::handler<evt::spawned_event >&>(*event::make_one_time_handler<evt::spawned_event>(
+					[tgt, this](const auto&){tgt(this);}
+				)));
+			}
+			//else spawned().register_handler(
+			//		static_cast<event::handler<evt::spawned_event>&>(*event::make_one_time_handler<evt::spawned_event>([f = std::forward<Func>(func), this](const evt::spawned_event&){std::forward<Func>(f)(this);}))
+			//)//;
 		}
 
 		entity * get_parent() {
@@ -186,6 +220,8 @@ namespace mage::entity {
 		std::vector<entity *> children;
 		entity * parent{};
 		scene  * scene{};
+		entity_collection * ec{};
+		entity_collection::handle_t our_handle;
 
 		bool dead = false;
 		bool has_spawned = false;
