@@ -194,7 +194,8 @@ namespace mage::ui {
         while (SDL_PollEvent(&e)) {
             switch (e.type) {
                 case SDL_QUIT:
-                    std::exit(0); // TODO
+                    wants_exit = true;
+                    continue;
                 case SDL_KEYUP:
                 case SDL_KEYDOWN:
                     {
@@ -232,5 +233,14 @@ namespace mage::ui {
 
     std::vector<key_event> window_backend::key_events() {
         return keyqueue;
+    }
+
+    double window_backend::estimate_aspect_ratio() {
+        auto charbox = fnt->get_glyph_size();
+        return (double)charbox.w / (double)charbox.h;
+    }
+
+    window_backend::~window_backend() {
+        SDL_Quit();
     }
 }

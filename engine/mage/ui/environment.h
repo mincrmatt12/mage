@@ -24,6 +24,7 @@ namespace mage::ui {
 		virtual std::vector<key_event> key_events() = 0;
 
 		virtual bool supports_key_held() { return false; }
+		virtual bool wants_to_exit() { return false; }
 	};
 
 	struct timebase_backend {

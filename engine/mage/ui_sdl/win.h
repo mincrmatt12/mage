@@ -7,11 +7,13 @@
 namespace mage::ui {
 	struct window_backend : screen_backend, input_backend, timebase_backend {
 		window_backend(int desired_width, int desired_height, bitmap_font *fnt);
+		~window_backend();
 
 		void loop() override;
 
 		key_event key_state(k_key) override;
 		std::vector<key_event> key_events() override;
+		double estimate_aspect_ratio() override;
 
 		bool supports_key_held() override {
 			return true;
@@ -20,6 +22,10 @@ namespace mage::ui {
 		draw::canvas & begin_frame() override;
 		void end_frame() override;
 
+		bool wants_to_exit() override {
+			return wants_exit;
+		}
+
 	private:
 		std::unique_ptr<draw::memory_backed_canvas> canvas;
 		sdl::surf_ptr fnt_tex;
@@ -27,6 +33,7 @@ namespace mage::ui {
 		sdl::win_ptr window;
 
 		uint32_t sdl_ticker = 0;
+		bool wants_exit = false;
 
 		std::map<k_key, key_event> keystates;
 		std::vector<key_event> keyqueue;

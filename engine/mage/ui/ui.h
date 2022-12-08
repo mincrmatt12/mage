@@ -126,5 +126,9 @@ namespace mage::ui {
 
 		void fill_with_scene(const draw::camera& cam, entity::scene& sc);
 		void add_text(const std::string& text);
+
+		math::ivec2 get_pane_size() {
+			return {(int)top().current_canvas().width, (int)top().current_canvas().height};
+		}
 	};
 }
