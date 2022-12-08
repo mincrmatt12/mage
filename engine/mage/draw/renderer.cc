@@ -8,4 +8,7 @@ namespace mage::draw {
     void renderer::add_renderable(std::shared_ptr<renderable> &&r) {
         pieces.push_back(std::move(r));
     }
+
+    auto renderer_serz = data::register_serializable<renderer, entity::component>("mage::draw::renderer");
+    auto fill_renderable_serz = data::register_serializable<fill_renderable, renderable>("mage::draw::fill_renderable");
 }

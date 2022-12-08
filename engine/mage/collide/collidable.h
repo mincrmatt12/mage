@@ -23,6 +23,13 @@ namespace mage::collide {
 
 		math::aabb get_bounding_box() const override;
 		bool has_bounding_box() const override {return !colliders.empty();}
+
+		using params_t = data::wrapper_params<std::list<collider>>;
+		static std::shared_ptr<collidable> create_from_params(const params_t& pms, data::serializer&) {
+			auto res = std::make_shared<collidable>();
+			for (auto& x : pms) res->add_collider(std::move(x));
+			return res;
+		}
 	private:
 		void on_attach() override {};
 

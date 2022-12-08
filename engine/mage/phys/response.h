@@ -34,6 +34,11 @@ namespace mage::phys {
 	struct stop_response : collision_response {
 		stop_response() {}
 
+		using params_t = data::empty_params;
+		static std::shared_ptr<stop_response> create_from_params(const params_t&, data::serializer&) {
+			return std::make_shared<stop_response>();
+		}
+
 		response_type respond(collide::collidable &moving_object, collide::collidable &hit_object, math::vec2 &eph_vel_vec, math::vec2 &cont_vel_vec, const math::vec2 &normal) override {
 			eph_vel_vec = 0;
 			return response_type::Reacted;
@@ -41,6 +46,11 @@ namespace mage::phys {
 	};
 	struct halt_response : collision_response {
 		halt_response() {}
+
+		using params_t = data::empty_params;
+		static std::shared_ptr<halt_response> create_from_params(const params_t&, data::serializer&) {
+			return std::make_shared<halt_response>();
+		}
 
 		response_type respond(collide::collidable &moving_object, collide::collidable &hit_object, math::vec2 &old_velocity_vec, math::vec2 &new_velocity_vector, const math::vec2 &normal) override {
 			new_velocity_vector = 0;
@@ -51,6 +61,11 @@ namespace mage::phys {
 	struct slide_response : collision_response {
 		slide_response() {}
 
+		using params_t = data::empty_params;
+		static std::shared_ptr<slide_response> create_from_params(const params_t&, data::serializer&) {
+			return std::make_shared<slide_response>();
+		}
+
 		response_type respond(collide::collidable &moving_object, collide::collidable &hit_object, math::vec2 &eph_vel_vec, math::vec2 &cont_vel_vec, const math::vec2 &normal) override {
 			eph_vel_vec = eph_vel_vec - normal * eph_vel_vec.dot(normal);
 			return response_type::Reacted;
@@ -58,6 +73,11 @@ namespace mage::phys {
 	};
 	struct bounce_response : collision_response {
 		bounce_response() {}
+
+		using params_t = data::empty_params;
+		static std::shared_ptr<bounce_response> create_from_params(const params_t&, data::serializer&) {
+			return std::make_shared<bounce_response>();
+		}
 
 		response_type respond(collide::collidable &moving_object, collide::collidable &hit_object, math::vec2 &old_velocity_vec, math::vec2 &new_velocity_vector, const math::vec2 &normal) override {
 			new_velocity_vector = new_velocity_vector - 2 * normal * (normal.dot(new_velocity_vector));

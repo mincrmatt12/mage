@@ -1,6 +1,7 @@
 #pragma once
 
 #include "mage/math/vec.h"
+#include "mage/data/serializer.h"
 
 namespace mage::math {
 	struct mat3 {
@@ -38,4 +39,7 @@ namespace mage::math {
 		mat3 inverse() const;
 		double determinant() const;
 	};
+
+	void from_value_t(mat3& out, const data::value_t& dv, data::serializer&);
+	data::value_t to_value_t(const mat3& v, data::serializer&);
 };

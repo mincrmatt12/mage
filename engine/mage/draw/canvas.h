@@ -14,6 +14,16 @@ namespace mage::draw {
 		uint8_t br{};
 		uint8_t bg{};
 		uint8_t bb{};
+
+		MAKE_POD_FRIEND_LOADER(character,
+			POD_FIELD(c),
+			POD_OPT_FIELD(r),
+			POD_OPT_FIELD(g),
+			POD_OPT_FIELD(b),
+			POD_OPT_FIELD(br),
+			POD_OPT_FIELD(bg),
+			POD_OPT_FIELD(bb)
+		);
 	};
 
 	// A canvas is a rectangular non-owning span of character+attribute data used to place stuff onto the screen.

@@ -1,4 +1,5 @@
 #include "motion.h"
+#include "mage/data/format.h"
 #include "mage/entity/scene.h"
 
 namespace mage::phys {
@@ -34,8 +35,10 @@ namespace mage::phys {
         }
 
         // Otherwise, start the collision loop
-        auto active_vel = velocity;
+        auto active_vel = velocity; int iterations = 0;
         while (active_vel.length() > math::small) {
+            ++iterations;
+            if (iterations > 10) return; // give up if stuck
             // PHASE I: find all potential collisions
             std::vector<collision_record> detected_collisions;
 
@@ -106,4 +109,6 @@ break_inner:;
 
         this->get_parent_entity()->position() += active_vel;
     }
+
+    auto sim_motion_serz = data::register_serializable<simulated_motion, entity::component, entity::behaviour>("mage::phys::simulated_motion");
 }

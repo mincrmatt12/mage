@@ -46,7 +46,7 @@ $$(filter $(ENGINE_BUILD_DIR)/${1}/%.o,$(ENGINE_OBJECTS)): $(ENGINE_BUILD_DIR)/%
 	$(CXX) $$(CXXFLAGS) $$(ENGINE_LIB_${1}_CXXFLAGS) -c -o $$@ $$<
 
 ENGINE_LIB_${1} := $(ENGINE_BUILD_DIR)/libmage${1}.a
-ENGINE_LIB_${1}_LDFLAGS := $(ENGINE_BUILD_DIR)/libmage${1}.a
+ENGINE_LIB_${1}_LDFLAGS := -Wl,--whole-archive $(ENGINE_BUILD_DIR)/libmage${1}.a -Wl,--no-whole-archive
 ENGINE_LIB_${1}_CXXFLAGS := 
 endef
 
@@ -124,9 +124,9 @@ endef
 
 $(eval $(call ADD_ENGINE_TEST,datatest,data))
 $(eval $(call ADD_ENGINE_TEST,evtest,event))
-$(eval $(call ADD_ENGINE_TEST,rendtest,entity math draw event ui_sdl ui))
-$(eval $(call ADD_ENGINE_TEST,colltest,entity math draw event phys collide ui_sdl ui))
-$(eval $(call ADD_ENGINE_TEST,camtest,entity math draw event phys collide ui_sdl ui_ncurses ui draw))
+$(eval $(call ADD_ENGINE_TEST,rendtest,entity data math draw event ui_sdl ui))
+$(eval $(call ADD_ENGINE_TEST,colltest,entity data math draw event phys collide ui_sdl ui))
+$(eval $(call ADD_ENGINE_TEST,camtest,entity data math draw event phys collide ui_sdl ui_ncurses ui prefab))
 
 -include $(ENGINE_TEST_DEPS)
 

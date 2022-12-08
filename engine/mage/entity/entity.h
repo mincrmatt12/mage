@@ -202,9 +202,6 @@ namespace mage::entity {
 					[tgt, this](const auto&){tgt(this);}
 				)));
 			}
-			//else spawned().register_handler(
-			//		static_cast<event::handler<evt::spawned_event>&>(*event::make_one_time_handler<evt::spawned_event>([f = std::forward<Func>(func), this](const evt::spawned_event&){std::forward<Func>(f)(this);}))
-			//)//;
 		}
 
 		entity * get_parent() {
@@ -213,6 +210,46 @@ namespace mage::entity {
 
 		scene * get_scene() {
 			return scene;
+		}
+
+		// This field is entirely unused by the core engine but can be used for debugging.
+		std::string name;
+
+		// SERIALIZER
+		struct params_t : data::params_base {
+			// entity name
+			std::string name{};
+			// transform
+			math::vec2 position;
+			math::vec2 scale{1};
+			double     angle{0};
+			// children
+			std::vector<data::shared_ref<entity>> children;
+			std::vector<data::shared_ref<component>> components;
+			
+			MAKE_POD_FRIEND_LOADER(params_t,
+				POD_OPT_FIELD(name),
+				POD_OPT_FIELD(scale),
+				POD_OPT_FIELD(angle),
+				POD_OPT_FIELD(children),
+				POD_FIELD(components),
+				POD_FIELD(position)
+			);
+		};
+
+		static std::shared_ptr<entity> create_from_params(const params_t& pms, data::serializer& s) {
+			auto res = std::make_shared<entity>();
+			res->name = pms.name;
+			res->transform.position = pms.position;
+			res->transform.scale = pms.scale;
+			res->transform.angle = pms.angle;
+			for (const auto& chld : pms.children) {
+				res->children.push_back(s.resolve_reference(chld).get());
+			}
+			for (const auto& comp : pms.components) {
+				res->attach_component(s.resolve_reference(comp));
+			}
+			return res;
 		}
 
 	private:
@@ -226,7 +263,7 @@ namespace mage::entity {
 		bool dead = false;
 		bool has_spawned = false;
 
-		event::source<evt::tick_event, evt::new_component_event, evt::spawned_event, evt::killed_event> events;
+		event::source<evt::tick_event, evt::new_component_event, evt::del_component_event, evt::spawned_event, evt::killed_event> events;
 
 		struct {
 			math::vec2 position{};

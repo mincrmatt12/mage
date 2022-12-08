@@ -22,6 +22,35 @@ namespace mage::data {
 		virtual ~params_base() {};
 	};
 
+	// Simple empty parameter type
+	struct empty_params : params_base {};
+
+	// Wrapper around another serializable type to use as params
+	template<typename T>
+	struct wrapper_params : T, params_base {
+		using T::T;
+
+		friend void from_value_t(wrapper_params<T>& out, const data::value_t& dv, data::serializer& s) {
+			from_value_t(static_cast<T&>(out), dv, s);
+		}
+		friend data::value_t to_value_t(const wrapper_params<T>& in, data::serializer& s) {
+			return to_value_t(static_cast<const T&>(in), s);
+		}
+	};
+
+	template<typename T>
+		requires (!std::is_class_v<T>)
+	struct wrapper_params<T> : params_base {
+		T data;
+
+		friend void from_value_t(wrapper_params<T>& out, const data::value_t& dv, data::serializer& s) {
+			from_value_t(out.data, dv, s);
+		}
+		friend data::value_t to_value_t(const wrapper_params<T>& in, data::serializer& s) {
+			return to_value_t(in.data, s);
+		}
+	};
+
 	// An inter-object reference. from/to_value_t with this type will setup inter-object references to other generic objects.
 	// These have one of two states:
 	//    - to-be-saved: an existing object has been placed into this object (by shared ptr) and will be serialized at some point
@@ -208,8 +237,6 @@ namespace mage::data {
 	inline value_t to_value_t(type x, serializer&) {return value_t(x);} \
 	inline void from_value_t(type& x, const value_t& v, serializer&) { x = std::get<type>(v); }
 
-	TRIVIAL_TO_FROM_VALUE_T(int64_t);
-	TRIVIAL_TO_FROM_VALUE_T(double);
 	TRIVIAL_TO_FROM_VALUE_T(bool);
 	TRIVIAL_TO_FROM_VALUE_T(std::monostate);
 
@@ -237,6 +264,12 @@ namespace mage::data {
 			r = ref<Base, RP>{};
 		}
 	}
+
+	inline value_t to_value_t(const empty_params& xs, serializer& s) {
+		return value_t::new_compound();
+	}
+
+	inline void from_value_t(empty_params& x, const value_t& v, serializer&) {}
 
 	template<typename X>
 	inline value_t to_value_t(const std::vector<X>& xs, serializer& s) {

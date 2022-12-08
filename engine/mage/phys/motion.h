@@ -11,6 +11,26 @@ namespace mage::phys {
 		math::vec2 velocity;
 		bool has_gravity;
 
+		struct params_t : data::params_base {
+			data::shared_ref<collision_response> response;
+			math::vec2 initial_velocity{};
+			bool has_gravity{};
+
+			MAKE_POD_FRIEND_LOADER(params_t,
+				POD_FIELD(response),
+				POD_OPT_FIELD(initial_velocity),
+				POD_OPT_FIELD(has_gravity)
+			);
+		};
+
+		static std::shared_ptr<simulated_motion> create_from_params(const params_t& pms, data::serializer& s) {
+			auto res = std::make_shared<simulated_motion>();
+			res->response = s.resolve_reference(pms.response);
+			res->velocity = pms.initial_velocity;
+			res->has_gravity = pms.has_gravity;
+			return res;
+		}
+
 	protected:
 		void tick() override;
 	};

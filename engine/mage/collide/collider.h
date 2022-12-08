@@ -20,11 +20,13 @@ namespace mage::collide {
 
 		MAKE_POD_FRIEND_LOADER(collider,
 			POD_FIELD(kind),
-			POD_FIELD(box)
+			POD_FIELD(box),
+			POD_OPT_FIELD(layer)
 		);
 
 		constexpr collider(collision_type kind, const math::aabb& box) : kind(kind), box(box) {}
 		constexpr collider(const math::aabb& box) : box(box) {}
+		collider() : box{}, layer{INT16_MIN} {}
 
 		//bool overlaps(const collider& other) const;
 		//bool inside(const math::vec2& other) const;
