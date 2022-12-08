@@ -25,6 +25,10 @@ namespace mage::entity {
 			entities.back()->spawn(this);
 		}
 
+		size_t ticks_since_start() {
+			return ticks;
+		}
+
 	protected:
 		template<std::derived_from<game_system> System, typename ...Args>
 		game_system& attach_system(Args&& ...args) {
@@ -41,5 +45,7 @@ namespace mage::entity {
 		std::vector<std::shared_ptr<entity>> entities;
 
 		static scene * active_scene;
+
+		size_t ticks{};
 	};
 }

@@ -24,6 +24,7 @@ namespace mage::entity {
             loop();
             // advance the global ticker
             ui::global_environment_cfg.timebase->loop();
+            ++ticks;
         }
 
         active_scene = parent;
