@@ -37,6 +37,10 @@ namespace mage::math {
 			return std::tie(x, y) <=> std::tie(other.x, other.y);
 		}
 
+		constexpr bool operator==(const tvec2& other) const noexcept {
+			return std::tie(x, y) == std::tie(other.x, other.y);
+		}
+
 		// Operators
 #define op(O) constexpr tvec2  operator O   (const tvec2& o) const noexcept { return {x O o.x, y O o.y}; } \
 			  constexpr tvec2& operator O##=(const tvec2& o)       noexcept { x = x O o.x; y = y O o.y; return *this; }
