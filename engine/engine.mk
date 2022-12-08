@@ -23,7 +23,7 @@ ENGINE_SRC_DIR := $(ENGINE_DIR)/mage
 ENGINE_RES_DIR := $(ENGINE_DIR)/res
 
 # Initialize globals
-ENGINE_MODULES := data draw entity event math phys collide ui ui_ncurses ui_sdl
+ENGINE_MODULES := data draw entity event math phys collide ui ui_ncurses ui_sdl prefab
 ENGINE_MODULE_PATHS := $(foreach dir,$(addprefix $(ENGINE_SRC_DIR)/,$(ENGINE_MODULES)),$(realpath $(dir)))
 
 ENGINE_SRCS := $(foreach mod,$(ENGINE_MODULE_PATHS),$(wildcard $(mod)/*.cc))

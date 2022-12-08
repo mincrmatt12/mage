@@ -195,8 +195,14 @@ ok2:
 			case '[': return read_array_value(is);
 			case '{': return read_compound_value(is);
 			case '"': 
-			case '\'':
 				 return value_t(read_escaped(is));
+			case '\'':
+                 {
+                     is.get();
+                     auto chr = is.get();
+                     is.get();
+                     return value_t(int64_t(chr));
+                 }
 			case '@':
 				 return read_ref_value(is);
 			case '-':
