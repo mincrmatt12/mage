@@ -25,10 +25,21 @@ namespace mage::draw {
 
                 auto piece_screen_transform = (normalizing_transform * piece_transform).inverse() * math::mat3::translate(piece_bb.min());
                 auto screen_piece_transform = math::mat3::translate(-piece_bb.min()) * normalizing_transform * piece_transform;
-                size_t sx = std::round(piece_bb.siz.x);
-                size_t sy = std::round(piece_bb.siz.y);
-                size_t bx = std::round(piece_bb.min().x);
-                size_t by = std::round(piece_bb.min().y);
+                size_t sx, sy, bx, by;
+                switch (piece->get_rounding_mode()) {
+                    case renderable::rounding_mode::PreserveSize:
+                        sx = std::round(piece_bb.siz.x);
+                        sy = std::round(piece_bb.siz.y);
+                        bx = std::round(piece_bb.min().x);
+                        by = std::round(piece_bb.min().y);
+                        break;
+                    case renderable::rounding_mode::PreservePosition:
+                        bx = std::round(piece_bb.min().x);
+                        by = std::round(piece_bb.min().y);
+                        sx = std::round(piece_bb.max().x) - bx;
+                        sy = std::round(piece_bb.max().y) - by;
+                        break;
+                }
                 sx = std::min(sx, target.width - bx - 1);
                 sy = std::min(sy, target.height - by - 1);
                 if (sx == 0 || sy == 0) continue;
