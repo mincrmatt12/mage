@@ -123,9 +123,54 @@ namespace mage::ui {
 		}
 
 		uint8_t text_r{0xff}, text_g{0xff}, text_b{0xff};
+		// Set colour in one call
+		void set_text_fg(uint8_t r, uint8_t g, uint8_t b) {
+			text_r = r;
+			text_g = g;
+			text_b = b;
+		}
 
 		void fill_with_scene(const draw::camera& cam, entity::scene& sc);
-		void add_text(const std::string& text);
+
+		// Print without newline
+		void print_text(const std::string_view text);
+		template<typename T>
+			requires requires(const T& t) {
+				{std::to_string(t)} -> std::convertible_to<std::string>;
+			}
+		void print_text(const T& t) {
+			print_text(std::to_string(t));
+		}
+
+		template<typename T>
+			requires requires(const T& t) {
+				{std::to_string(t)} -> std::convertible_to<std::string>;
+			}
+		size_t formatted_size(const T& t) {
+			return std::to_string(t).size();
+		}
+		size_t formatted_size(const std::string_view text) {
+			return text.size();
+		}
+
+		void next_line();
+		void same_line();
+
+		// Write a line of text
+		template<typename ...Args>
+		void add_text(const Args& ...args) {
+			(print_text(args), ...);
+			next_line();
+		}
+
+		math::ivec2& cursor_pos() {
+			return cursor().pos;
+		}
+
+		void tab(int x) {
+			same_line();
+			cursor_pos().x = std::max(x, cursor_pos().x);
+		}
 
 		math::ivec2 get_pane_size() {
 			return {(int)top().current_canvas().width, (int)top().current_canvas().height};

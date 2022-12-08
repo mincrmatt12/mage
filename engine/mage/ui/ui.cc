@@ -28,14 +28,21 @@ namespace mage::ui {
 		draw::draw_scene(top().current_canvas(), cam, sc);
 	}
 
-	void UI::add_text(const std::string &text) {
+	void UI::print_text(const std::string_view text) {
 		math::ivec2 end_pos = cursor().pos + math::ivec2(text.size(), 0);
         size_t i = 0;
 		for (math::ivec2 p = cursor().pos; i < text.size(); ++p.x, ++i) {
             if (top().current_canvas().contains(p)) top().current_canvas().at(p) = {.c = text[i], .r = text_r, .g = text_g, .b = text_b};
 		}
+        cursor().pos = end_pos;
+    }
 
-        cursor().last_line_pos = end_pos;
+    void UI::next_line() {
+        cursor().last_line_pos = cursor().pos;
         cursor().pos = math::ivec2(0, cursor().pos.y + 1);
 	}
+
+    void UI::same_line() {
+        cursor().pos = cursor().last_line_pos;
+    }
 }
