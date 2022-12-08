@@ -1,10 +1,29 @@
 #include "mage/draw/shapes.h"
 #include "mage/draw/target.h"
+#include "mage/ui/environment.h"
 #include "renderer.h"
 #include "impl.h"
 
 namespace mage::draw {
-    void draw_scene(canvas &target, const camera &camera, entity::scene &scene) {
+    void draw_scene(canvas &target, const camera &in_camera, entity::scene &scene) {
+        auto camera = in_camera;
+
+        // Scale the camera clipping box (if requested) so that the aspect ratio is preserved. If this is not performed, the clipping box is assumed
+        // to be the same aspect ratio as the viewport (which will look very weird if incorrectly set)
+        if (camera.adjust_to_viewport) {
+            double real_aspectratio = (target.width / (double)target.height) * ui::global_environment_cfg.screen->estimate_aspect_ratio();
+            if (camera.preserve_width) {
+                double target_height = (1 / real_aspectratio) * camera.clipping.siz.x;
+                auto delta = (target_height - camera.clipping.siz.y) / 2;
+                camera.clipping.inflate({0, delta});
+            }
+            else {
+                double target_width = real_aspectratio * camera.clipping.siz.y;
+                auto delta = (target_width - camera.clipping.siz.x) / 2;
+                camera.clipping.inflate({delta, 0});
+            }
+        }
+
         auto normalizing_transform = math::mat3::scale(math::vec2(target.width, target.height) / camera.clipping.siz) * math::mat3::translate(-camera.clipping.min());
         auto screen_clipping_box = math::aabb({}, {(double)target.width, (double)target.height});
 

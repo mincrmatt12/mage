@@ -100,4 +100,54 @@ namespace mage::draw {
 		character * data;
 		const size_t stride;
 	};
+
+	// Helper to deal with height
+	struct z_buffer {
+		z_buffer(size_t wid, size_t hgt) : width(wid), height(hgt), data(new int16_t[wid*hgt]) {
+			std::fill(data.get(), data.get() + (wid*hgt), INT16_MIN);
+		}
+		z_buffer(const canvas& from) : z_buffer(from.width, from.height) {};
+
+		int16_t& at(size_t x, size_t y) {
+			return data[x + y*width];
+		}
+		int16_t  at(size_t x, size_t y) const {
+			return data[x + y*width];
+		}
+
+		const size_t width, height;
+	private:
+		std::unique_ptr<int16_t[]> data;
+	};
+
+	struct z_buffer_proxy {
+		z_buffer_proxy(z_buffer& parent, size_t x, size_t y, canvas& tgt, int16_t draw_hgt) :
+			x(x), y(y), draw_hgt(draw_hgt), target(tgt), buf(parent) {}
+
+		character & at(size_t x, size_t y) {
+			junk = target.at(x, y);
+			if (buf.at(this->x + x, this->y + y) > draw_hgt) return junk;
+			buf.at(this->x + x, this->y + y) = draw_hgt;
+			return target.at(x, y);
+		}
+		const character & at(size_t x, size_t y) const {
+			return target.at(x, y);
+		}
+
+		int16_t height(size_t x, size_t y) const {
+			return buf.at(this->x + x, this->y + y);
+		}
+
+		// Use with caution: doesn't take into account the heights (use if you want to fill
+		// for example)
+		canvas& underlying() {
+			return target;
+		}
+	private:
+		const size_t x, y;
+		const int16_t draw_hgt;
+		canvas& target;
+		z_buffer& buf;
+		character junk;
+	};
 };
