@@ -2,7 +2,7 @@
 
 namespace mage::draw {
     std::unique_ptr<canvas> canvas::subcanvas(size_t x, size_t y, size_t w, size_t h) {
-        if (x + w >= width || y + h >= height) {
+        if (x + w > width || y + h > height) {
             throw std::range_error("out of range subcanvas");
         }
         return do_subcanvas(x, y, w, h);
