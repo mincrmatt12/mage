@@ -15,7 +15,7 @@ namespace mage::math {
     }
 
     bool aabb::inside(const vec2& pt) const noexcept {
-        return (min().x < pt.x && pt.x < max().x) && (min().y < pt.y && pt.y < max().y);
+        return (min().x <= pt.x && pt.x <= max().x) && (min().y <= pt.y && pt.y <= max().y);
     }
 
     bool aabb::inside(const aabb& o) const noexcept {
