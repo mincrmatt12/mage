@@ -16,7 +16,8 @@ namespace mage::collide {
 		}
 		//void remove_collider(const collider& c);
 
-		const auto& get_colliders() const {
+		// Do not modify the actual array through this
+		auto& get_colliders() {
 			return colliders;
 		}
 
