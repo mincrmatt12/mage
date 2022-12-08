@@ -126,7 +126,7 @@ $(eval $(call ADD_ENGINE_TEST,datatest,data))
 $(eval $(call ADD_ENGINE_TEST,evtest,event))
 $(eval $(call ADD_ENGINE_TEST,rendtest,entity math draw event ui_sdl ui))
 $(eval $(call ADD_ENGINE_TEST,colltest,entity math draw event phys collide ui_sdl ui))
-$(eval $(call ADD_ENGINE_TEST,camtest,entity math draw event phys collide ui_sdl ui_ncurses ui))
+$(eval $(call ADD_ENGINE_TEST,camtest,entity math draw event phys collide ui_sdl ui_ncurses ui draw))
 
 -include $(ENGINE_TEST_DEPS)
 

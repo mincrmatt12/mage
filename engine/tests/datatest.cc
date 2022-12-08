@@ -27,7 +27,7 @@ struct Vec {
 	);
 };
 
-struct RendA : Renderer, mage::data::serializable<RendA, Renderer> {
+struct RendA : Renderer {
 	struct params_t : mage::data::params_base {
 		std::string filename = "";
 		int width;
@@ -47,7 +47,7 @@ struct RendA : Renderer, mage::data::serializable<RendA, Renderer> {
 
 	RendA(const params_t &p) : renderer_params(p) {}
 
-	std::unique_ptr<mage::data::params_base> serialize(mage::data::serializer &) const override {
+	std::unique_ptr<params_t> serialize_to_params(mage::data::serializer &) const {
 		return std::make_unique<params_t>(renderer_params);
 	}
 
@@ -61,9 +61,9 @@ struct RendA : Renderer, mage::data::serializable<RendA, Renderer> {
 	}
 };
 
-static auto rend_a_renderer = mage::data::register_serializable<RendA, Renderer>("game::RendA");
+static auto rend_a_renderer = mage::data::register_saveable<RendA, Renderer>("game::RendA");
 
-struct CompA : Component, Renderer, mage::data::serializable<CompA, Component, Renderer> {
+struct CompA : Component, Renderer {
 	struct params_t : mage::data::params_base {
 		int a;
 		bool b;
@@ -81,7 +81,7 @@ struct CompA : Component, Renderer, mage::data::serializable<CompA, Component, R
 
 	CompA(const params_t& p) : x(p) {}
 
-	std::unique_ptr<mage::data::params_base> serialize(mage::data::serializer &) const override {
+	std::unique_ptr<params_t> serialize_to_params(mage::data::serializer &) const {
 		return std::make_unique<params_t>(x);
 	}
 
@@ -98,9 +98,9 @@ struct CompA : Component, Renderer, mage::data::serializable<CompA, Component, R
 	}
 };
 
-static auto comp_a_component = mage::data::register_serializable<CompA, Component, Renderer>("game::CompA");
+static auto comp_a_component = mage::data::register_saveable<CompA, Component, Renderer>("game::CompA");
 
-struct CompB : Component, mage::data::serializable<CompB, Component> {
+struct CompB : Component {
 	struct params_t : mage::data::params_base {
 		int a;
 		bool b;
@@ -123,7 +123,7 @@ struct CompB : Component, mage::data::serializable<CompB, Component> {
 
 	CompB(const params_t& p) : x(p) {}
 
-	std::unique_ptr<mage::data::params_base> serialize(mage::data::serializer &s) const override {
+	std::unique_ptr<params_t> serialize_to_params(mage::data::serializer &s) const {
 		auto y = std::make_unique<params_t>(x);
 		y->additional = subcomp;
 		y->rend = subrend;
@@ -143,9 +143,9 @@ struct CompB : Component, mage::data::serializable<CompB, Component> {
 	}
 };
 
-static auto comp_b_component = mage::data::register_serializable<CompB, Component>("game::CompB");
+static auto comp_b_component = mage::data::register_saveable<CompB, Component>("game::CompB");
 
-struct Entity final : mage::data::serializable<Entity> {
+struct Entity final {
 	struct params_t : mage::data::params_base {
 		Vec pos{};
 		std::vector<mage::data::shared_ref<Component>> components;
@@ -172,7 +172,7 @@ struct Entity final : mage::data::serializable<Entity> {
 		return res;
 	}
 
-	std::unique_ptr<mage::data::params_base> serialize(mage::data::serializer &s) const override {
+	std::unique_ptr<params_t> serialize_to_params(mage::data::serializer &s) const {
 		auto y = std::make_unique<params_t>();
 		y->pos = pos;
 		for (const auto& x : components) y->components.push_back(x);
@@ -180,7 +180,7 @@ struct Entity final : mage::data::serializable<Entity> {
 	}
 };
 
-static auto entity_ = mage::data::register_serializable<Entity>("Entity");
+static auto entity_ = mage::data::register_saveable<Entity>("Entity");
 
 int main() {
    //auto compa = std::make_shared<CompA>(CompA::params_t {
