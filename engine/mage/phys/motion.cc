@@ -15,6 +15,7 @@ namespace mage::phys {
     void simulated_motion::tick() {
         // Get physics parameters from the scene
         const auto& params = get_parent_entity()->get_scene()->lookup_system<physics_params>();
+        (void)params; // todo
 
         // TODO: check on ground for gravity
         //
@@ -43,22 +44,30 @@ namespace mage::phys {
 
             auto possible_entities = get_parent_entity()->get_scene()->get_entities_in_box(math::aabb::encompass(world_box, end_box));
 
+            // For all entities that we might pass through...
             for (auto &ent : possible_entities) {
-                if (ent == get_parent_entity()) continue;
+                if (ent == get_parent_entity()) continue; // that aren't us...
                 auto their_collidables = ent->lookup_components<collide::collidable>();
+                // for all the collidables they have...
                 for (auto x = their_collidables.first; x != their_collidables.second; ++x) {
+                    // against all our collidables...
                     for (auto y = our_collidables.first; y != our_collidables.second; ++y) {
                         auto xc = (collide::collidable *)x->second.get();
                         auto yc = (collide::collidable *)y->second.get();
 
+                        // for all our colliders ...
                         for (auto oc : yc->get_colliders()) {
+                            // against all their colliders...
                             for (auto tc : xc->get_colliders()) {
+                                // that are on the same layer...
                                 if (oc.layer != tc.layer) continue;
                                 collision_record potential{
                                     .src = yc,
                                     .tgt = xc
                                 };
+                                // if a collision occurs...
                                 if (oc.world_collider(get_parent_entity()->world_transform()).scan(tc.world_collider(ent->world_transform()), active_vel, potential.offs, potential.normal)) {
+                                    // record it in the list.
                                     detected_collisions.push_back(potential);
                                 }
                             }
@@ -73,6 +82,7 @@ namespace mage::phys {
             // find the one closest to us
             std::sort(detected_collisions.begin(), detected_collisions.end());
 
+            // Try and find a collision that the responder object doesn't ignore.
             auto old_pos = get_parent_entity()->position();
             for (auto &collision : detected_collisions) {
                 math::vec2 out_vel = active_vel * (1 - collision.offs);
