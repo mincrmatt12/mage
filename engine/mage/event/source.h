@@ -29,6 +29,8 @@ namespace mage::event {
 		size_t p_token{}; // token == 0 indicates unallocated.
 	};
 
+	struct empty_event {};
+
 	template<typename Event> struct handler;
 	template<typename Event> struct subscribable;
 
