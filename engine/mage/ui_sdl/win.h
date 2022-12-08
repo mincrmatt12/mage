@@ -10,7 +10,12 @@ namespace mage::ui {
 
 		void loop() override;
 
-		input_state key_state(int keycode) override {return input_state::Unpressed;}
+		key_event key_state(k_key) override;
+		std::vector<key_event> key_events() override;
+
+		bool supports_key_held() override {
+			return true;
+		}
 
 		draw::canvas & begin_frame() override;
 		void end_frame() override;
@@ -22,5 +27,8 @@ namespace mage::ui {
 		sdl::win_ptr window;
 
 		uint32_t sdl_ticker = 0;
+
+		std::map<k_key, key_event> keystates;
+		std::vector<key_event> keyqueue;
 	};
 }

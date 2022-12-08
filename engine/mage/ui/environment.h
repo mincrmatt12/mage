@@ -1,18 +1,11 @@
 #pragma once
 
 #include "mage/draw/canvas.h"
+#include "mage/event/source.h"
+#include "kcode.h"
+#include "is.h"
 
 namespace mage::ui {
-	enum struct input_state : uint8_t {
-		Unpressed,
-		Pressed,
-		Held,
-		Released
-	};
-
-	constexpr inline bool is_held(input_state i) {
-		return i == input_state::Pressed || i == input_state::Held;
-	}
 
 	struct screen_backend {
 		virtual ~screen_backend() {};
@@ -27,7 +20,8 @@ namespace mage::ui {
 	struct input_backend {
 		virtual ~input_backend() {};
 
-		virtual input_state key_state(int keycode) = 0;
+		virtual key_event key_state(k_key keycode) = 0;
+		virtual std::vector<key_event> key_events() = 0;
 
 		virtual bool supports_key_held() { return false; }
 	};

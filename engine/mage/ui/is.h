@@ -1,0 +1,16 @@
+#pragma once
+
+#include <cstdint>
+
+namespace mage::ui {
+	enum struct input_state : uint8_t {
+		Unpressed,
+		Pressed,
+		Held,
+		Released
+	};
+
+	constexpr inline bool is_held(input_state i) {
+		return i == input_state::Pressed || i == input_state::Held;
+	}
+}

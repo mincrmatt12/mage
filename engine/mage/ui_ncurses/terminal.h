@@ -2,6 +2,7 @@
 
 #include <mage/ui/environment.h>
 #include <mage/draw/canvas.h>
+#include <set>
 
 namespace mage::ui {
 	struct terminal_canvas : draw::memory_backed_canvas {
@@ -25,9 +26,11 @@ namespace mage::ui {
 
 		void loop() override;
 
-		input_state key_state(int keycode) override;
+		key_event key_state(k_key) override;
+		std::vector<key_event> key_events() override;
+
 	private:
 		std::unique_ptr<terminal_canvas> active_canvas;
-		std::unordered_map<int, input_state> keystates;
+		std::map<k_key, key_event> keystates;
 	};
 };
