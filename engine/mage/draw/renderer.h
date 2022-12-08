@@ -24,7 +24,7 @@ namespace mage::draw {
 		};
 
 		virtual rounding_mode get_rounding_mode() const noexcept {
-			return rounding_mode::PreserveSize;
+			return rounding_mode::PreservePosition;
 		}
 
 		// If false, this renderable will be skipped. Far more efficient than remove_renderable, but won't affect the bounding box

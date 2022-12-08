@@ -3,6 +3,7 @@
 #include "mage/ui/environment.h"
 #include "renderer.h"
 #include "impl.h"
+#include <iostream>
 
 namespace mage::draw {
     void draw_scene(canvas &target, const camera &in_camera, entity::scene &scene) {
@@ -11,7 +12,7 @@ namespace mage::draw {
         // Scale the camera clipping box (if requested) so that the aspect ratio is preserved. If this is not performed, the clipping box is assumed
         // to be the same aspect ratio as the viewport (which will look very weird if incorrectly set)
         if (camera.adjust_to_viewport) {
-            double real_aspectratio = (target.width / (double)target.height) * ui::global_environment_cfg.screen->estimate_aspect_ratio();
+            double real_aspectratio = ((double)target.width / (double)target.height) * ui::global_environment_cfg.screen->estimate_aspect_ratio();
             if (camera.preserve_width) {
                 double target_height = (1 / real_aspectratio) * camera.clipping.siz.x;
                 auto delta = (target_height - camera.clipping.siz.y) / 2;
@@ -42,8 +43,6 @@ namespace mage::draw {
                 piece_bb = normalizing_transform * piece_bb;
                 piece_bb = piece_bb.clip(screen_clipping_box);
 
-                auto piece_screen_transform = (normalizing_transform * piece_transform).inverse() * math::mat3::translate(piece_bb.min());
-                auto screen_piece_transform = math::mat3::translate(-piece_bb.min()) * normalizing_transform * piece_transform;
                 size_t sx, sy, bx, by;
                 switch (piece->get_rounding_mode()) {
                     case renderable::rounding_mode::PreserveSize:
@@ -59,11 +58,16 @@ namespace mage::draw {
                         sy = std::round(piece_bb.max().y) - by;
                         break;
                 }
-                sx = std::min(sx, target.width - bx - 1);
-                sy = std::min(sy, target.height - by - 1);
+                sx = std::min(sx, target.width - bx);
+                sy = std::min(sy, target.height - by);
                 if (sx == 0 || sy == 0) continue;
                 auto target_canvas = target.subcanvas(bx, by, sx, sy);
                 z_buffer_proxy target_proxy{height_buffer, bx, by, *target_canvas, piece->height};
+
+                auto onscreen_min = math::vec2(bx, by);
+
+                auto piece_screen_transform = (normalizing_transform * piece_transform).inverse() * math::mat3::translate(onscreen_min);
+                auto screen_piece_transform = math::mat3::translate(-onscreen_min) * normalizing_transform * piece_transform;
 
                 // TODO: handle rounding modes
                 render_target tgt {
@@ -74,7 +78,7 @@ namespace mage::draw {
 
                 piece->draw(tgt);
                 // dbg: show outines
-                //draw_dbg_outline(tgt.texture, 0, 0, tgt.texture.width, tgt.texture.height);
+                // draw_dbg_outline(tgt.texture.underlying(), 0, 0, tgt.texture.underlying().width, tgt.texture.underlying().height);
             }
         }
     }
