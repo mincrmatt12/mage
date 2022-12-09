@@ -21,10 +21,20 @@ namespace mage::entity {
         return (*components.lower_bound(component_type)).second.get();
     }
 
+    entity::~entity() {
+        while (!children.empty()) {
+            (*children.begin())->set_parent(nullptr);
+        }
+    }
+
     void entity::kill() {
         if (dead)
             return;
         dead = true;
+        set_parent(nullptr);
+        while (!children.empty()) {
+            (*children.begin())->kill();
+        }
         events.fire(evt::killed_event{this});
         // Emit global component del events
         for (auto &[_, v] : components) {
@@ -33,6 +43,13 @@ namespace mage::entity {
         }
         ec->events.fire(evt::killed_event{this});
         ec->remove(our_handle);
+    }
+
+    void entity::set_parent(entity *new_parent) {
+        if (parent) parent->children.erase(this->shared_from_this());
+        parent = new_parent;
+        if (!parent) return;
+        parent->children.insert(this->shared_from_this());
     }
 
     void entity::spawn(::mage::entity::scene *sc, ::mage::entity::entity_collection *ec) {
@@ -46,6 +63,13 @@ namespace mage::entity {
         ec->events.fire(evt::spawned_event{this});
         // Emit global component add events
         for (auto &[_, v] : components) ec->events.fire(evt::new_component_event{v.get()});
+    }
+
+    void entity::spawn_tree(::mage::entity::scene *sc, ::mage::entity::entity_collection *ec) {
+        if (this->scene != nullptr || has_spawned)
+            throw std::logic_error("attempt to respawn");
+        for (auto chld : children) chld->spawn_tree(sc, ec);
+        spawn(sc, ec);
     }
 
     math::aabb entity::get_bounding_box() const {

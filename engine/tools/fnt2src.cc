@@ -93,8 +93,19 @@ int main(int argc, char ** argv) {
             int miny = (face->size->metrics.ascender - face->glyph->metrics.horiBearingY) >> 6;
             int maxy = miny + face->glyph->bitmap.rows;
 
-            if (minx < 0 || maxx > opts.wid) continue;
-            if (miny < 0 || maxy > opts.hgt) continue;
+            if (minx < 0) {
+                maxx -= minx;
+                minx = 0;
+            }
+
+            if (maxx > opts.wid) {
+                std::cerr << "WARN: character " << c << " is too wide in " << opts.name << " (" << minx << " " << maxx << ")\n";
+                continue;
+            }
+            if (miny < 0 || maxy > opts.hgt) {
+                std::cerr << "WARN: character " << c << " is too tall in " << opts.name << " (" << miny << " " << maxy << ")\n";
+                continue;
+            }
 
             auto * bit_data = face->glyph->bitmap.buffer;
 

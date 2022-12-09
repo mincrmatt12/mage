@@ -1,5 +1,6 @@
 #pragma once
 
+#include "mage/data/external.h"
 #include "node.h"
 #include <unordered_map>
 #include <list>
@@ -72,17 +73,23 @@ namespace mage::data {
 		ref(const std::shared_ptr<Base>& base) : tosave(base) {} // Construct a to-be-saved reference from a shared_ptr
 		ref(const std::weak_ptr<Base>& base) : tosave(base.lock()) {} // Construct a to-be-saved reference from a weak_ptr. Locks the weak_ptr
 																	  // to ensure the thing to be saved doesn't get destroyed.
-		ref(ref_t existing_ref)    : loaded(existing_ref) {} // Construct a to-be-loaded reference from a ref_t.
+		ref(ref_t existing_ref)         : loaded(existing_ref) {} // Construct a to-be-loaded reference from a ref_t.
+		ref(extern_ref_t extern_ref)    : eloaded(extern_ref) {} // Construct a to-be-acquired ref from an extern_ref_t.
 
 		// ref objects are truthy when they are non-empty.
 		explicit operator bool() const {
-			return tosave || loaded.key;
+			return tosave || loaded.key || !eloaded.key.empty();
+		}
+
+		bool is_loaded() const {
+			return loaded.key || !eloaded.key.empty();
 		}
 
 	private:
 		std::shared_ptr<Base> tosave{};
 		// Index of loaded-from reference.
 		ref_t loaded{};
+		extern_ref_t eloaded{};
 	};
 
 	template<typename T>
@@ -111,6 +118,12 @@ namespace mage::data {
 			// Return true if the schema determined for this record's object inherits from or is equal to the given
 			// type info.
 			bool   holds_pointer_of(const std::type_info& ti);
+
+			void reset_loaded() {
+				unique_flag = false;
+				use_count = 0;
+				loaded.reset();
+			}
 		};
 
 		// Mapping of reference key number to data about the object it names.
@@ -123,6 +136,8 @@ namespace mage::data {
 		// refer to are).
 		std::list<size_t> file_order;
 
+		external_resolver *external_source;
+
 		// Create a shared_ptr to the loaded object for the given record safely casted to the type Base.
 		template<typename Base>
 		std::shared_ptr<Base> get_adjusted_loaded_pointer(record& rec) {
@@ -134,13 +149,24 @@ namespace mage::data {
 		//
 		// If set_unique is true, mark the record's unique_flag.
 		size_t register_new_object(const void * most_derived_address, const std::type_info& ti, bool set_unique=false);
+		
+		// Load an object into a record.
+		void load_typed_object_into(const object_node &on, record& record);
 		// Given an object_node, dynamically load the parameters/schema for the object it contains.
 		void load_typed_object(const object_node &on);
-
+		// Create the object for a given record.
+		void instantiate_record(record& rc);
 	public:
+		serializer(external_resolver* er=default_external_source()) : external_source(er) {}
+
 		// Load a set of heterogeneous objects from a collection of object_nodes. This is the main
 		// interface for deserialization.
 		void load_from(const collection_node& cn);
+
+		void read_parameters_from(const collection_node& cn);
+		void instantiate_loaded_parameters();
+
+		void clear_loaded();
 
 		// Add an arbitrary object to be serialized to the serializer.
 		template<typename Base>
@@ -168,6 +194,18 @@ namespace mage::data {
 			}
 		}
 
+		template<typename Base>
+		std::shared_ptr<Base> single_loaded() {
+			std::shared_ptr<Base> res{};
+			for (auto& [_, rec] : records) {
+				if (!rec.holds_pointer_of(typeid(Base))) continue;
+				if (rec.unique_flag) continue;
+				if (res) throw format_error("two or more instances detected in single_loaded");
+				res = get_adjusted_loaded_pointer<Base>(rec);
+			}
+			return res;
+		}
+
 		// Clear all internal state (and possibly free any unreferenced loaded objects) to allow this instance
 		// to be used for another load/save operation.
 		void reset();
@@ -185,6 +223,17 @@ namespace mage::data {
 				}
 			}
 			if (r.tosave) throw format_error("cannot resolve to-be-saved reference");
+			if constexpr (RP != ref_policy::Unique && std::is_const_v<Base>) {
+				if (!r.eloaded.key.empty()) {
+					if (RP == ref_policy::Unique) throw format_error("cannot have unique reference to external");
+					auto res = external_source->resolve_external_reference(typeid(Base), r.eloaded);
+					if (!res) throw format_error("failed to find external src " + r.eloaded.key);
+					return std::static_pointer_cast<Base>(res);
+				}
+			}
+			else {
+				if (!r.eloaded.key.empty()) throw format_error("cannot load external reference into nonconst or unique");
+			}
 			if (!records.contains(r.loaded.key)) throw format_error("reference used but not defined");
 			auto& data = records.at(r.loaded.key);
 			if (!data.loaded) throw format_error("reference used but not loaded yet");
@@ -209,7 +258,7 @@ namespace mage::data {
 		template<typename Base, ref_policy RP>
 		size_t register_reference(const ref<Base, RP>& r) {
 			if (!r) return 0; // 0 == null reference
-			if (r.loaded.key) throw format_error("cannot register already-loaded reference");
+			if (r.is_loaded()) throw format_error("cannot register already-loaded reference");
 			auto address = reinterpret_cast<uintptr_t>(r.tosave.get());
 			// If we can already find a record for this object, return it now
 			if (address_aliases.contains(address)) {
@@ -222,10 +271,10 @@ namespace mage::data {
 			}
 			if constexpr (std::is_polymorphic_v<Base>) {
 				// Otherwise, we have to find the dynamic schema type and register a lot of stuff.
-				return register_new_object(dynamic_cast<void *>(r.tosave.get()), typeid(*r.tosave), RP == ref_policy::Unique);
+				return register_new_object(dynamic_cast<const void *>(r.tosave.get()), typeid(*r.tosave), RP == ref_policy::Unique);
 			}
 			else {
-				return register_new_object(static_cast<void *>(r.tosave.get()), typeid(Base), RP == ref_policy::Unique);
+				return register_new_object(static_cast<const void *>(r.tosave.get()), typeid(Base), RP == ref_policy::Unique);
 			}
 		}
 	};
@@ -258,7 +307,12 @@ namespace mage::data {
 	template<typename Base, ref_policy RP>
 	inline void from_value_t(ref<Base, RP>& r, const value_t& v, serializer& s) { 
 		if (v) {
-			r = ref<Base, RP>(std::get<ref_t>(v)); 
+			if (auto x = std::get_if<ref_t>(&v))
+				r = ref<Base, RP>(*x); 
+			else if (auto x = std::get_if<extern_ref_t>(&v)) {
+				r = ref<Base, RP>(*x);
+			}
+			else throw format_error("wrong type for ref");
 		}
 		else {
 			r = ref<Base, RP>{};

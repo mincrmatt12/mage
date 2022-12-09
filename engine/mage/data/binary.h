@@ -24,7 +24,8 @@ namespace mage::data {
 			TypeRef = 5, // Ref is followed by a 64-bit unsigned reference key ID.
 			TypeComp = 6, // A compound is followed by a 64-bit unsigned length, then that many pairs of strings and values.
 			TypeObj = 7, // An object declaration is encoded as a 64-bit key ID, the type name as a string and then the value for the params.
-			TypeColl = 8 // A collection/array is stored as a 64-bit length followed by that many values.
+			TypeColl = 8, // A collection/array is stored as a 64-bit length followed by that many values.
+			TypeExtern = 9, // An external reference is stored like a string.
 		};
 
 		template<std::input_iterator I, std::sentinel_for<I> S>
@@ -79,6 +80,8 @@ namespace mage::data {
 						return value_t{get_string()};
 					case TypeRef:
 						return value_t{ref_t{get_primitive<uint64_t>()}};
+					case TypeExtern:
+						return value_t{extern_ref_t{get_string()}};
 					case TypeComp:
 						{
 							auto length = get_primitive<uint64_t>();
@@ -195,6 +198,10 @@ namespace mage::data {
 						for (const auto& v : coll.data) {
 							write_value(v);
 						}
+					}
+					else if constexpr (std::is_same_v<T, extern_ref_t>) {
+						store_tc(TypeExtern);
+						store_string(x.key);
 					}
 				}, vt.as_visitable());
 			}

@@ -13,17 +13,17 @@ endif
 ENGINE_DIR := $(realpath $(ENGINE_DIR))
 
 # Global compile flags
-LDFLAGS += -g 
+LDFLAGS += -g $(OPTFLAGS)
 #LDFLAGS += -fsanitize=address
 CXXFLAGS += -std=c++20 -MMD -Wall ${LDFLAGS}
 CXX := clang++
 
-ENGINE_BUILD_DIR := $(ENGINE_DIR)/build
-ENGINE_SRC_DIR := $(ENGINE_DIR)/mage
-ENGINE_RES_DIR := $(ENGINE_DIR)/res
+ENGINE_BUILD_DIR ?= $(ENGINE_DIR)/build
+ENGINE_SRC_DIR ?= $(ENGINE_DIR)/mage
+ENGINE_RES_DIR ?= $(ENGINE_DIR)/res
 
 # Initialize globals
-ENGINE_MODULES := data draw entity event math phys collide ui ui_ncurses ui_sdl prefab
+ENGINE_MODULES := data draw entity event math phys collide ui ui_ncurses ui_sdl prefab asset
 ENGINE_MODULE_PATHS := $(foreach dir,$(addprefix $(ENGINE_SRC_DIR)/,$(ENGINE_MODULES)),$(realpath $(dir)))
 
 ENGINE_SRCS := $(foreach mod,$(ENGINE_MODULE_PATHS),$(wildcard $(mod)/*.cc))
@@ -132,7 +132,5 @@ $(eval $(call ADD_ENGINE_TEST,camtest,entity data math draw event phys collide u
 
 mage-all: $(ENGINE_LIBS) $(ENGINE_TOOLS)
 mage-test: $(ENGINE_TESTS)
-mage-clean:
-	rm -r $(ENGINE_BUILD_DIR)
 
-.PHONY: mage-all mage-clean mage-test
+.PHONY: mage-all mage-test

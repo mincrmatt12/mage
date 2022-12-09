@@ -26,11 +26,10 @@ namespace mage::prefab {
 		} params;
 
 		box(const params_t& pms) : params(pms) {}
-
 		static std::shared_ptr<box> create_from_params(const params_t& pms, data::serializer&) {
 			return std::make_shared<box>(pms);
 		}
 
-		void build(entity::entity * ent) override;
+		void build(std::shared_ptr<entity::entity> &on) const override;
 	};
 }

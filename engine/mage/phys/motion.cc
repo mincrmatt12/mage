@@ -28,7 +28,7 @@ namespace mage::phys {
         // Otherwise, get all colliders.
         auto our_collidables = get_parent_entity()->lookup_components<collide::collidable>();
 
-        if (our_collidables.first == our_collidables.second) {
+        if (our_collidables.empty()) {
             // We have no collision, just move by the velocity
             this->get_parent_entity()->position() += velocity;
             return;
@@ -52,21 +52,18 @@ namespace mage::phys {
                 if (ent == get_parent_entity()) continue; // that aren't us...
                 auto their_collidables = ent->lookup_components<collide::collidable>();
                 // for all the collidables they have...
-                for (auto x = their_collidables.first; x != their_collidables.second; ++x) {
+                for (auto x : their_collidables) {
                     // against all our collidables...
-                    for (auto y = our_collidables.first; y != our_collidables.second; ++y) {
-                        auto xc = (collide::collidable *)x->second.get();
-                        auto yc = (collide::collidable *)y->second.get();
-
+                    for (auto y : our_collidables) {
                         // for all our colliders ...
-                        for (auto oc : yc->get_colliders()) {
+                        for (auto oc : y->get_colliders()) {
                             // against all their colliders...
-                            for (auto tc : xc->get_colliders()) {
+                            for (auto tc : x->get_colliders()) {
                                 // that are on the same layer...
                                 if (oc.layer != tc.layer) continue;
                                 collision_record potential{
-                                    .src = yc,
-                                    .tgt = xc
+                                    .src = y,
+                                    .tgt = x
                                 };
                                 // if a collision occurs...
                                 if (oc.world_collider(get_parent_entity()->world_transform()).scan(tc.world_collider(ent->world_transform()), active_vel, potential.offs, potential.normal)) {

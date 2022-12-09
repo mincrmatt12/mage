@@ -2,6 +2,7 @@
 
 #include <mage/entity/component.h>
 #include <mage/entity/entity.h>
+#include <mage/util/iters.h>
 #include "collider.h"
 
 namespace mage::collide {
@@ -16,9 +17,8 @@ namespace mage::collide {
 		}
 		//void remove_collider(const collider& c);
 
-		// Do not modify the actual array through this
-		auto& get_colliders() {
-			return colliders;
+		auto get_colliders() {
+			return util::subrange(colliders.begin(), colliders.end());
 		}
 
 		math::aabb get_bounding_box() const override;

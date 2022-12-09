@@ -26,7 +26,7 @@ namespace mage::data {
 		virtual std::unique_ptr<params_base> load_params(const value_t&, serializer&) const = 0;
 		// Given the params object blob created by load_params along with a serializer containing resolved references,
 		// create the underlying object.
-		virtual std::shared_ptr<void> resolve_object(std::unique_ptr<params_base> params_blob, serializer&) const = 0;
+		virtual std::shared_ptr<void> resolve_object(const params_base *params_blob, serializer&) const = 0;
 
 		// Does this schema support serializing from an existing object?
 		virtual bool supports_serializing() const = 0;
@@ -35,7 +35,7 @@ namespace mage::data {
 		// create the parameter blob.
 		virtual std::unique_ptr<params_base> create_params(const void * object, serializer&) const = 0;
 		// Given the parameter blob from create_params, construct the serialized value_t for the object.
-		virtual value_t store_params(std::unique_ptr<params_base> params_blob, serializer&) const = 0;
+		virtual value_t store_params(const params_base *params_blob, serializer&) const = 0;
 
 		// The pointers returned from resolve_object will be of this type.
 		virtual const std::type_info& get_type() const = 0;
@@ -67,8 +67,8 @@ namespace mage::data {
 		// This concept is satisfied by types which implement all the requirements to subclass serializable (i.e. the params_t typedef
 		// and static members). Used to make cleaner error messages.
 		template<typename Obj>
-		concept implements_serializable_statics = requires {typename Obj::params_t;} && requires(typename Obj::params_t&& params, serializer& s, Obj& obj) {
-			{Obj::create_from_params(std::move(params), s)} -> std::same_as<std::shared_ptr<Obj>>;
+		concept implements_serializable_statics = requires {typename Obj::params_t;} && requires(const typename Obj::params_t& params, serializer& s, Obj& obj) {
+			{Obj::create_from_params(params, s)} -> std::same_as<std::shared_ptr<Obj>>;
 		} && std::derived_from<typename Obj::params_t, params_base> && std::is_default_constructible_v<typename Obj::params_t>;
 
 		template<typename Obj>
@@ -165,9 +165,9 @@ namespace mage::data {
 				return detail::implements_saving_statics<Obj>;
 			}
 
-			std::shared_ptr<void> resolve_object(std::unique_ptr<params_base> params_blob, serializer &s) const override {
+			std::shared_ptr<void> resolve_object(const params_base *params_blob, serializer &s) const override {
 				using params_t = typename Obj::params_t;
-				return Obj::create_from_params(static_cast<params_t &&>(std::move(*params_blob)), s); // params_blob was returned from load_params which
+				return Obj::create_from_params(static_cast<const params_t &>(*params_blob), s); // params_blob was returned from load_params which
 																									  // created it as params_t
 			}
 
@@ -181,7 +181,7 @@ namespace mage::data {
 				}
 			}
 
-			value_t store_params(std::unique_ptr<params_base> params_blob, serializer &s) const override {
+			value_t store_params(const params_base *params_blob, serializer &s) const override {
 				using ::mage::data::to_value_t;
 				using params_t = typename Obj::params_t;
 				return to_value_t(static_cast<const params_t &>(*params_blob), s); 

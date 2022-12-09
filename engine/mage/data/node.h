@@ -25,6 +25,14 @@ namespace mage::data {
 		size_t key{};
 	};
 
+	// A serialized external asset reference.
+	struct extern_ref_t {
+		std::string key{};
+
+		std::string domain() const;
+		std::string name() const;
+	};
+
 	namespace detail {
 		// value_t is implemented as a tagged union via std::variant.
 		using basic_value_t = std::variant<
@@ -34,6 +42,7 @@ namespace mage::data {
 			bool,           // boolean
 			std::string,    // string
 			ref_t,          // reference to other object
+			extern_ref_t,   // reference to external data
 
 			// The larger types are stored by unique_ptr both to keep value_t relatively small
 			// and also because object_node contains a value_t itself so this avoid infinitely sized

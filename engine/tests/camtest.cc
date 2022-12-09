@@ -136,8 +136,8 @@ void game() {
         auto colnode = mage::data::read_from_text(ifs);
         mage::data::serializer pfb_loader; pfb_loader.load_from(colnode.as_subnode<mage::data::collection_node>());
 
-        std::shared_ptr<mage::prefab::prefab> pfb;
-        pfb_loader.for_all_loaded<mage::prefab::prefab>([&](const auto& p){
+        std::shared_ptr<mage::prefab::instance> pfb;
+        pfb_loader.for_all_loaded<mage::prefab::instance>([&](const auto& p){
             if (pfb) return;
             pfb = p;
         });

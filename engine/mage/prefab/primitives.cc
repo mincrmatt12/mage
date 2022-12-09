@@ -3,7 +3,7 @@
 #include "mage/draw/renderer.h"
 
 namespace mage::prefab {
-    void box::build(entity::entity * ent) {
+    void box::build(std::shared_ptr<entity::entity>& ent) const {
         auto aabb = mage::math::aabb(-params.size/2, params.size);
         aabb.offset(params.offset);
         auto * renderer = ent->create_component<mage::draw::renderer>();

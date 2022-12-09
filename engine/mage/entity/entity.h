@@ -9,11 +9,13 @@
 #include "mage/math/vec.h"
 #include <deque>
 #include <mage/entity/component.h>
+#include <set>
 #include <type_traits>
 #include <typeindex>
 #include <vector>
 #include <map>
 #include <memory>
+#include <mage/util/iters.h>
 
 namespace mage::entity {
 	struct scene;
@@ -59,6 +61,13 @@ namespace mage::entity {
 	};
 
 	struct entity final : std::enable_shared_from_this<entity>, must_have_box {
+		entity() {}
+		entity(const entity&) = delete;
+		entity(entity&&) = delete;
+		entity& operator=(const entity&) = delete;
+		entity& operator=(entity&&) = delete;
+		~entity();
+
 		// Given some component type Component, return an arbitrary component of that type registered on this entity. If no such component exists,
 		// throw an exception (range_error).
 		template<is_component Component>
@@ -73,22 +82,71 @@ namespace mage::entity {
 		component * lookup_component(const std::type_info& component_type);
 		const component * lookup_component(const std::type_info& component_type) const;
 
+		template<is_component Component, typename Iter>
+		struct lookup_components_result {
+			struct wrapper_iter {
+				using value_type = Component * const;
+				using pointer = Component * const *;
+				using reference = const Component *&;
+				using iterator_category = typename std::iterator_traits<Iter>::iterator_category;
+				using difference_type = typename std::iterator_traits<Iter>::difference_type;
+
+				value_type operator*() const {return static_cast<value_type>(it->second.get());}
+				value_type operator->() const {return operator*();}
+				bool operator==(const wrapper_iter& other) const {
+					return it == other.it;
+				}
+
+				wrapper_iter operator++(int) {
+					auto c = *this;
+					++it;
+					return c;
+				}
+				wrapper_iter& operator++() {
+					++it;
+					return *this;
+				}
+			private:
+				explicit wrapper_iter(Iter it) : it(it) {}
+				friend lookup_components_result;
+
+				Iter it;
+			};
+
+			auto begin() { return _begin; }
+			auto end() { return _end; }
+
+			bool empty() const {
+				return _begin == _end;
+			}
+
+			operator bool() const {
+				return !empty();
+			}
+
+		private:
+			friend entity;
+			lookup_components_result(const std::pair<Iter, Iter>& y) : _begin(y.first), _end(y.second) {}
+
+			wrapper_iter _begin, _end;
+		};
+
 		auto lookup_components(const std::type_info& component_type) {
-			return components.equal_range(component_type);
+			return lookup_components_result<component, decltype(components)::iterator>(components.equal_range(component_type));
 		}
 
-		const auto lookup_components(const std::type_info& component_type) const {
-			return components.equal_range(component_type);
+		auto lookup_components(const std::type_info& component_type) const {
+			return lookup_components_result<component, decltype(components)::const_iterator>(components.equal_range(component_type));
 		}
 
 		template<is_component Component>
 		auto lookup_components() {
-			return lookup_components(typeid(Component));
+			return lookup_components_result<Component, decltype(components)::iterator>(components.equal_range(typeid(Component)));
 		}
 
 		template<is_component Component>
-		const auto lookup_components() const {
-			return lookup_components(typeid(Component));
+		auto lookup_components() const {
+			return lookup_components_result<Component, decltype(components)::const_iterator>(components.equal_range(typeid(Component)));
 		}
 
 		template<is_component Component>
@@ -113,12 +171,18 @@ namespace mage::entity {
 		}
 
 		math::mat3 local_transform() const {
-			return math::mat3::translate(transform.position) * math::mat3::scale(transform.scale) * math::mat3::rotate(transform.angle);
+			return math::mat3::translate(transform.position) * math::mat3::rotate(transform.angle);
 		}
 
 		math::mat3 world_transform() const {
 			if (!parent) return local_transform();
 			return parent->world_transform() * local_transform();
+		}
+
+		// Vectors scaled by this (with w=0) will be rotated and scaled such that adding M*v to position() will cause world_position() to change by v
+		math::mat3 world_position_transform() const {
+			if (!parent) return math::mat3{};
+			else return parent->world_transform();
 		}
 
 		math::vec2 world_position() const {
@@ -133,20 +197,12 @@ namespace mage::entity {
 			return transform.position;
 		}
 
-		const math::vec2& scale() const {
-			return transform.scale;
-		}
-
 		const double& angle() const {
 			return transform.angle;
 		}
 
 		math::vec2& position() {
 			return transform.position;
-		}
-
-		math::vec2& scale() {
-			return transform.scale;
 		}
 
 		double& angle() {
@@ -188,7 +244,9 @@ namespace mage::entity {
 		}
 
 		void kill();
+
 		void spawn(scene *sc, entity_collection *ec);
+		void spawn_tree(scene *sc, entity_collection *ec);
 
 		// HELPERS
 
@@ -221,7 +279,6 @@ namespace mage::entity {
 			std::string name{};
 			// transform
 			math::vec2 position;
-			math::vec2 scale{1};
 			double     angle{0};
 			// children
 			std::vector<data::shared_ref<entity>> children;
@@ -229,7 +286,6 @@ namespace mage::entity {
 			
 			MAKE_POD_FRIEND_LOADER(params_t,
 				POD_OPT_FIELD(name),
-				POD_OPT_FIELD(scale),
 				POD_OPT_FIELD(angle),
 				POD_OPT_FIELD(children),
 				POD_FIELD(components),
@@ -241,10 +297,9 @@ namespace mage::entity {
 			auto res = std::make_shared<entity>();
 			res->name = pms.name;
 			res->transform.position = pms.position;
-			res->transform.scale = pms.scale;
 			res->transform.angle = pms.angle;
 			for (const auto& chld : pms.children) {
-				res->children.push_back(s.resolve_reference(chld).get());
+				s.resolve_reference(chld)->set_parent(res.get());
 			}
 			for (const auto& comp : pms.components) {
 				res->attach_component(s.resolve_reference(comp));
@@ -252,9 +307,19 @@ namespace mage::entity {
 			return res;
 		}
 
+		void set_parent(entity *new_parent);
+
+		auto get_children() {
+			return util::subrange(children.begin(), children.end());
+		}
+
+		auto get_children() const {
+			return util::subrange(children.begin(), children.end());
+		}
 	private:
+
 		std::multimap<std::type_index, std::shared_ptr<component>> components{};
-		std::vector<entity *> children;
+		std::set<std::shared_ptr<entity>> children;
 		entity * parent{};
 		scene  * scene{};
 		entity_collection * ec{};
@@ -267,7 +332,6 @@ namespace mage::entity {
 
 		struct {
 			math::vec2 position{};
-			math::vec2 scale{1};
 			double angle{};
 		} transform;
 	};

@@ -205,6 +205,9 @@ ok2:
                  }
 			case '@':
 				 return read_ref_value(is);
+            case '!':
+                 is.get();
+                 return value_t(extern_ref_t{read_name(is)});
 			case '-':
 			case '0':
 			case '1':
@@ -319,21 +322,25 @@ ok2:
 		else {
 			std::visit([&](const auto& x){
 				using T = std::decay_t<decltype(x)>;
-				if constexpr (std::integral<T> || std::floating_point<T>) {
-					os << x;
-				}
-				else if constexpr (std::is_same_v<T, bool>) {
-					os << (x ? "true" : "false");
-				}
-				else if constexpr (std::is_same_v<T, std::string>) {
-					write_escaped(x, os);
-				}
-				else if constexpr (std::is_same_v<T, ref_t>) {
-					os << "@" << x.key;
-				}
-				else {
-					os << "null";
-				}
+                if constexpr (std::integral<T> || std::floating_point<T>) {
+                    os << x;
+                }
+                else if constexpr (std::is_same_v<T, bool>) {
+                    os << (x ? "true" : "false");
+                }
+                else if constexpr (std::is_same_v<T, std::string>) {
+                    write_escaped(x, os);
+                }
+                else if constexpr (std::is_same_v<T, ref_t>) {
+                    os << "@" << x.key;
+                }
+                else if constexpr (std::is_same_v<T, extern_ref_t>) {
+                    os << "!";
+                    write_name(x.key, os);
+                }
+                else {
+                    os << "null";
+                }
 			}, vt.as_visitable());
 		}
 	}

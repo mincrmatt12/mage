@@ -5,9 +5,9 @@
 namespace mage::draw {
     void despawn_if_offscreen::on_attach() {
         entity::behaviour::on_attach();
-        auto renders = get_parent_entity()->lookup_components<mage::draw::renderer>();
-        for (auto x = renders.first; x != renders.second; ++x) 
-            static_cast<renderer &>(*x->second).rendered().register_handler(*this);
+        for (auto x : get_parent_entity()->lookup_components<mage::draw::renderer>()) {
+            x->rendered().register_handler(*this);
+        }
         get_parent_entity()->component_added().register_handler(*this);
     }
 

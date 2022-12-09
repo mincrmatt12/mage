@@ -24,6 +24,9 @@ namespace mage::entity {
 		void spawn(const std::shared_ptr<entity> &entity) {
 			entity->spawn(this, this);
 		}
+		void spawn_tree(const std::shared_ptr<entity> &entities) {
+			entities->spawn_tree(this, this);
+		}
 
 		size_t ticks_since_start() {
 			return ticks;
@@ -36,9 +39,9 @@ namespace mage::entity {
 
 	protected:
 		template<std::derived_from<game_system> System, typename ...Args>
-		game_system& attach_system(Args&& ...args) {
+		System& attach_system(Args&& ...args) {
 			if (systems.contains(typeid(System))) throw std::range_error("duplicate system");
-			return *(systems[typeid(System)] = std::make_unique<System>(std::forward<Args>(args)...));
+			return static_cast<System&>(*(systems[typeid(System)] = std::make_unique<System>(std::forward<Args>(args)...)));
 		}
 
 		// Called every tick as part of the main tick generator loop -- should use UI instance to dispatch

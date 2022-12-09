@@ -31,10 +31,9 @@ namespace mage::draw {
         z_buffer height_buffer{target};
 
         for (auto* entity : scene.get_entities_in_box(camera.world_clip_box())) {
-            auto renders = entity->lookup_components<renderer>();
-            for (auto rend = renders.first; rend != renders.second; ++rend) {
+            for (auto rend : entity->lookup_components<renderer>()) {
                 bool f = false;
-                for (auto& piece : static_cast<renderer &>(*rend->second).pieces) {
+                for (auto& piece : rend->pieces) {
                     // Compute on-screen location
                     auto piece_transform = camera.view_transform * entity->world_transform();
                     auto piece_bb = piece_transform * piece->get_bounding_box();
@@ -43,7 +42,7 @@ namespace mage::draw {
 
                     if (!f) {
                         f = true;
-                        static_cast<renderer &>(*rend->second).events.fire(event::empty_event{});
+                        rend->events.fire(event::empty_event{});
                     }
 
                     piece_bb = normalizing_transform * piece_bb;

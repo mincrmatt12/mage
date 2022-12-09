@@ -30,13 +30,17 @@ namespace mage::data {
 		return idx;
 	}
 
-	void serializer::load_typed_object(const object_node& on) {
-		file_order.push_back(on.key);
-		auto& record = records[on.key];
+    void serializer::load_typed_object_into(const object_node& on, record& record) {
 		// First, find the object type
 		record.resolved_schema = &lookup_schema_for(on.type_name);
 		// Next, resolve the parameters
 		record.params = record.resolved_schema->load_params(on.data, *this);
+    }
+
+	void serializer::load_typed_object(const object_node& on) {
+		file_order.push_back(on.key);
+		auto& record = records[on.key];
+        load_typed_object_into(on, record);
 	}
 
 	void serializer::reset() {
@@ -45,19 +49,35 @@ namespace mage::data {
 		file_order.clear();
 	}
 
-	void serializer::load_from(const collection_node& cn) {
+    void serializer::instantiate_record(record& rc) {
+        rc.loaded = rc.resolved_schema->resolve_object(rc.params.get(), *this);
+    }
+
+    void serializer::read_parameters_from(const collection_node &cn) {
 		for (const auto& on : cn.data) {
 			if (auto p = std::get_if<std::unique_ptr<object_node>>(&on); p) {
 				load_typed_object(**p);
 			}
 			else throw format_error("serializer tried to load non object node type");
 		}
+    }
 
-		// Actually instantiate everything in file order.
+    void serializer::instantiate_loaded_parameters() {
 		for (size_t idx : file_order) {
-			records[idx].loaded = records[idx].resolved_schema->resolve_object(std::move(records[idx].params), *this);
+            instantiate_record(records[idx]);
 		}
+    }
+
+	void serializer::load_from(const collection_node& cn) {
+        read_parameters_from(cn);
+        instantiate_loaded_parameters();
 	}
+
+    void serializer::clear_loaded() {
+        for (auto& [_, r] : records) {
+            r.reset_loaded();
+        }
+    }
 
 	collection_node serializer::write_to() {
 		collection_node res;
@@ -77,7 +97,7 @@ namespace mage::data {
 			for (const auto& k : to_process) {
 				processed_records.insert(k);
 				auto& record = records.at(k);
-				record.saved = std::make_unique<value_t>(record.resolved_schema->store_params(std::move(record.params), *this));
+				record.saved = std::make_unique<value_t>(record.resolved_schema->store_params(record.params.get(), *this));
 			}
 		}
 		
