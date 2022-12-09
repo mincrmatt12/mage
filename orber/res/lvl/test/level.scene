@@ -1,0 +1,112 @@
+#1 = mage::prefab::box {
+	size = {
+		x = 5,
+		y = 1
+	},
+	content = {
+		c = '#',
+		r = 255,
+		g = 100,
+		b = 100
+	}
+}
+
+#10 = mage::prefab::instance {
+	steps = [@1],
+	position = {x = 3, y = 3}
+}
+
+#11 = mage::prefab::instance {
+	steps = [@1],
+	position = {x = 3, y = 8}
+}
+
+#2 = mage::prefab::box {
+	size = {
+		x = 1,
+		y = 5
+	},
+	content = {
+		c = '#',
+		r = 100,
+		g = 100,
+		b = 255
+	}
+}
+
+#12 = mage::prefab::instance {
+	steps = [@2],
+	position = {x = 8, y = 5}
+}
+
+#3 = mage::prefab::box {
+	size = {
+		x = 0.8,
+		y = 0.8
+	},
+	content = {
+		c = '.',
+		bb = 255
+	}
+}
+
+#30 = mage::phys::bounce_response {}
+#40 = mage::phys::simulated_motion {
+	initial_velocity = {x = 0.12, y = -0.1},
+	response = @30,
+	has_gravity = true
+}
+#41 = mage::phys::simulated_motion {
+	initial_velocity = {x = 0, y = -0.1},
+	response = @30,
+	has_gravity = true
+}
+
+#13 = mage::prefab::instance {
+	steps = [@3],
+	position = {x = -3, y = 0},
+	add = [
+		@40
+	]
+}
+
+#42 = mage::draw::despawn_if_offscreen 120
+
+#14 = mage::prefab::instance {
+	steps = [@3],
+	position = {x = 2, y = 4},
+	add = [
+		@41,
+		@42
+	]
+}
+
+#50 = mage::prefab::instance {
+	steps = [@1],
+	position = {x = -3, y = 2.5}
+}
+
+#51 = mage::prefab::instance {
+	steps = [@1],
+	position = {x = -3, y = -2.5}
+}
+
+#52 = mage::prefab::instance {
+	steps = [@2],
+	position = {x = -5.5, y = 0}
+}
+
+#53 = mage::prefab::instance {
+	steps = [@2],
+	position = {x = -0.5, y = 0}
+}
+
+#100 = mage::prefab::instance {
+	steps = [!"pfb/orb.prefab"],
+	position = {x = -5, y = -6}
+}
+
+#101 = mage::prefab::instance {
+	steps = [!"pfb/orb.prefab"],
+	position = {x = -6, y = -6}
+}

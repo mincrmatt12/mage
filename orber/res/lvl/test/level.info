@@ -1,0 +1,8 @@
+{
+	level_name = "Test Level",
+	start_pos = {
+		x = -7,
+		y = -7
+	},
+	time_limit = 100
+}
