@@ -11,7 +11,9 @@ namespace mage::prefab {
         renderer->set_all_height(params.r_height);
         if (params.solid) {
             auto * collidable = ent->create_component<mage::collide::collidable>();
-            collidable->add_collider(mage::collide::collider(aabb)).layer = params.c_height;
+            auto& cll = collidable->add_collider(mage::collide::collider(aabb));
+            cll.layer = params.c_height;
+            cll.honors_transform = params.support_scale;
         }
     }
 
