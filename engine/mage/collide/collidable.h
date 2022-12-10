@@ -4,9 +4,10 @@
 #include <mage/entity/entity.h>
 #include <mage/util/iters.h>
 #include "collider.h"
+#include "mage/entity/volume.h"
 
 namespace mage::collide {
-	struct collidable : entity::component {
+	struct collider_holder : entity::may_have_box {
 		collider& add_collider(const collider& c) {
 			colliders.push_back(c);
 			return colliders.back();
@@ -15,14 +16,29 @@ namespace mage::collide {
 			colliders.push_back(std::move(c));
 			return colliders.back();
 		}
-		//void remove_collider(const collider& c);
 
 		auto get_colliders() {
 			return util::subrange(colliders.begin(), colliders.end());
 		}
 
-		math::aabb get_bounding_box() const override;
 		bool has_bounding_box() const override {return !colliders.empty();}
+		math::aabb get_bounding_box() const override;
+	protected:
+		~collider_holder() = default;
+
+		std::list<collider> colliders;
+	};
+
+	struct collidable : entity::component, collider_holder {
+		// return all entities in the world which are intersecting with us.
+		std::set<collidable *> get_intersecting_collidables();
+
+		bool has_bounding_box() const override {
+			return collider_holder::has_bounding_box();
+		}
+		math::aabb get_bounding_box() const override {
+			return collider_holder::get_bounding_box();
+		}
 
 		using params_t = data::wrapper_params<std::list<collider>>;
 		static std::shared_ptr<collidable> create_from_params(const params_t& pms, data::serializer&) {
@@ -32,7 +48,5 @@ namespace mage::collide {
 		}
 	private:
 		void on_attach() override {};
-
-		std::list<collider> colliders;
 	};
 }

@@ -3,7 +3,7 @@
 #include <stdexcept>
 
 namespace mage::collide {
-    bool collider::scan(const collider& target, const math::vec2& offset, double& travelled, math::vec2& hit_normal) {
+    bool collider::scan(const collider& target, const math::vec2& offset, double& travelled, math::vec2& hit_normal) const {
         if (kind == CollisionBox && target.kind == CollisionBox) {
             auto inflated_box = math::aabb(target.box);
             inflated_box.inflate(box.siz / 2);
@@ -74,5 +74,18 @@ namespace mage::collide {
         else throw std::invalid_argument("not implemented");
 
         return false;
+    }
+
+    bool collider::overlaps(const collider &target) const {
+        if (target.layer != layer) return false;
+        if (kind == CollisionBox && target.kind == CollisionBox) {
+            return box.overlaps(target.box);
+        }
+        else if (kind == CollisionCircle && target.kind == CollisionCircle) {
+            auto distance = (target.box.mid() - box.mid()).length();
+            auto rads = (target.box.siz / 2).length() + (box.siz / 2).length();
+            return std::abs(distance) < rads;
+        }
+        else throw std::invalid_argument("not implemented");
     }
 }
