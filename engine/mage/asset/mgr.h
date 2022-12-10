@@ -23,8 +23,11 @@ namespace mage::asset {
 		}
 
 		blob read(const std::string& name);
-
 		static asset_manager& default_instance();
+
+		void reset_cache() {
+			cache.clear();
+		}
 	private:
 		// Mapping of supported converters
 		std::map<std::type_index, std::unique_ptr<raw_asset_provider>> providers;
