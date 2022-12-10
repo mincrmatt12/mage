@@ -1,0 +1,32 @@
+#1 = mage::prefab::instance {
+	steps = [!"pfb/orb.prefab"],
+	position = {x = -1.1, y = -1.1}
+}
+
+#2 = mage::prefab::instance {
+	steps = [!"pfb/orb.prefab"],
+	position = {x = -1.1, y = 1.1}
+}
+
+#3 = mage::prefab::instance {
+	steps = [!"pfb/orb.prefab"],
+	position = {x = 1.1, y = -1.1}
+}
+
+#4 = mage::prefab::instance {
+	steps = [!"pfb/orb.prefab"],
+	position = {x = 1.1, y = 1.1}
+}
+
+#10 = mage::prefab::add_child_factory @1
+#11 = mage::prefab::add_child_factory @2
+#12 = mage::prefab::add_child_factory @3
+#13 = mage::prefab::add_child_factory @4
+
+#20 = mage::prefab::instance {
+	steps = [@10, @11, @12, @13]
+}
+
+#30 = mage::prefab::root_marker {
+	from_prefab = @20
+}

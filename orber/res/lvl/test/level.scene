@@ -51,13 +51,9 @@
 }
 
 #30 = mage::phys::bounce_response {}
+
 #40 = mage::phys::simulated_motion {
 	initial_velocity = {x = 0.12, y = -0.1},
-	response = @30,
-	has_gravity = true
-}
-#41 = mage::phys::simulated_motion {
-	initial_velocity = {x = 0, y = -0.1},
 	response = @30,
 	has_gravity = true
 }
@@ -67,17 +63,6 @@
 	position = {x = -3, y = 0},
 	add = [
 		@40
-	]
-}
-
-#42 = mage::draw::despawn_if_offscreen 120
-
-#14 = mage::prefab::instance {
-	steps = [@3],
-	position = {x = 2, y = 4},
-	add = [
-		@41,
-		@42
 	]
 }
 
@@ -120,4 +105,54 @@
 	steps = [!"pfb/endzone.prefab"],
 	position = {x = 10, y = -10},
 	scale = {x = 1.5, y = 1.0}
+}
+
+#300 = orber::fired_bullet {
+	type = "InfiniteBounce",
+	hazard = {},
+	initial_velocity = {x = 0, y = 0.3},
+	persistent = true
+}
+
+#301 = mage::prefab::instance {
+	steps = [!"pfb/bullappear.prefab", @300],
+	position = {x = 3, y = 5}
+}
+
+#401 = orber::turret_builder {
+	base = !"pfb/turbase.prefab",
+	gun =  !"pfb/sturretg.prefab",
+	turret = {
+		bullet_type = "SingleBullet",
+		bullet_damage = {},
+		bullet_appearance = !"pfb/bullappear.prefab",
+
+		vel = 0.18
+	}
+}
+
+
+#403 = orber::turret_builder {
+	base = !"pfb/turbase.prefab",
+	gun =  !"pfb/sturretg.prefab",
+	turret = {
+		bullet_type = "SingleBullet",
+		bullet_damage = {hit_points = 2},
+		bullet_appearance = !"pfb/bullappear.prefab",
+
+		vel = 0.2,
+		offset = 10
+	}
+}
+
+#400 = mage::prefab::instance {
+	steps = [@401],
+	position = {x = 12, y = 3.5},
+	angle = 0.5
+}
+
+#410 = mage::prefab::instance {
+	steps = [@403],
+	position = {x = 10.5, y = 6.5},
+	angle = 0.7
 }

@@ -1,4 +1,4 @@
-#2 = orber::orb_location {}
+#2 = orber::respawner !"pfb/orbt.prefab"
 
 #1 = mage::entity::entity {
 	position = {x = 0, y = 0},

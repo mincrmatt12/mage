@@ -93,6 +93,11 @@
 	position = {x = 21, y = -2}
 }
 
+;#101 = mage::prefab::instance {
+;steps = [!"pfb/spike.prefab"],
+;position = {x = -1, y = 17}
+;}
+
 #100 = mage::prefab::instance {
 	steps = [!"pfb/endzone.prefab"],
 	position = {x = 21, y = 1}

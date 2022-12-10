@@ -1,0 +1,8 @@
+{
+	level_name = "Intro II: spikes",
+	start_pos = {
+		x = 3.5,
+		y = 3.5
+	},
+	time_limit = 500
+}

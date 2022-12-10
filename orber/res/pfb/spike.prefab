@@ -1,0 +1,23 @@
+#1 = mage::prefab::box {
+	size = {x = 1, y = 1},
+	content = {
+		c = 'X',
+		r = 255,
+		g = 100,
+		b = 100
+	},
+	support_scale = true
+}
+
+#2 = orber::hazard {
+	instakill = true
+}
+
+#3 = mage::prefab::instance {
+	steps = [@1],
+	add = [@2]
+}
+
+#4 = mage::prefab::root_marker {
+	from_prefab = @3
+}
