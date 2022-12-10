@@ -28,13 +28,15 @@ namespace mage::entity {
 			entities->spawn_tree(this, this);
 		}
 
-		size_t ticks_since_start() {
+		ssize_t ticks_since_start() {
 			return ticks;
 		}
 
 		auto get_entities() const {
 			return util::subrange(entities.begin(), entities.end());
 		}
+
+		event::subscribable<evt::tick_event> ticked() {return events;}
 
 		using entity_collection::component_added;
 		using entity_collection::component_removed;
@@ -56,10 +58,16 @@ namespace mage::entity {
 		// If this returns true, run() will return.
 		virtual bool wants_to_exit() {return false;}
 
+		// If set to false, entities will not be ticked. Tick events (global ones) are still generated,
+		// but for the most part the game will be paused.
+		bool ticking_entities = true;
+
 	private:
 		std::map<std::type_index, std::unique_ptr<game_system>> systems;
 
 		static scene * active_scene;
+
+		event::source<evt::tick_event> events;
 
 		size_t ticks{};
 	};

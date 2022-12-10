@@ -18,9 +18,12 @@ namespace mage::entity {
 
         while (true) {
             // Tick all entities
-            for (auto& ent : entities) {
-                ent->tick();
+            if (ticking_entities) {
+                for (auto& ent : entities) {
+                    ent->tick();
+                }
             }
+            events.fire(evt::tick_event{});
             loop();
             // advance the global ticker
             ui::global_environment_cfg.timebase->loop();
