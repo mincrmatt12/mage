@@ -2,7 +2,7 @@
 #include "mage/draw/impl.h"
 
 namespace mage::ui {
-	split_record::split_record(pane_record& parent, size_t dim, size_t spl, bool end) :
+	split_record::split_record(pane_record& parent, int dim, int spl, bool end) :
 		pane_record(parent), pos(end ? dim - spl : spl) {
 	}
 
@@ -30,7 +30,7 @@ namespace mage::ui {
 
 	void UI::print_text(const std::string_view text) {
 		math::ivec2 end_pos = cursor().pos + math::ivec2(text.size(), 0);
-        size_t i = 0;
+        int i = 0;
 		for (math::ivec2 p = cursor().pos; i < text.size(); ++p.x, ++i) {
             if (top().current_canvas().contains(p)) top().current_canvas().at(p) = {.c = text[i], .r = text_r, .g = text_g, .b = text_b};
 		}

@@ -2,6 +2,7 @@
 
 #include "mage/draw/camera.h"
 #include "mage/draw/canvas.h"
+#include "mage/draw/shapes.h"
 #include "mage/entity/scene.h"
 #include <stack>
 
@@ -37,7 +38,7 @@ namespace mage::ui {
 	};
 
 	struct split_record : pane_record {
-		split_record(pane_record& parent, size_t dimension, size_t split, bool from_end);
+		split_record(pane_record& parent, int dimension, int split, bool from_end);
 		void next_split() {
 			second_split = true;
 			curs.reset();
@@ -53,11 +54,11 @@ namespace mage::ui {
 
 		std::unique_ptr<draw::canvas> split_buffer;
 		bool second_split = false;
-		const size_t pos{};
+		const int pos{};
 	};
 
 	struct hsplit_record : split_record {
-		hsplit_record(pane_record& parent, size_t pos, bool from_right) :
+		hsplit_record(pane_record& parent, int pos, bool from_right) :
 			split_record(parent, parent.current_canvas().width, pos, from_right) {
 			parent_canvas.subcanvas(this->pos, 0, 1, parent_canvas.height)->fill({.c='|'});
 		}
@@ -67,13 +68,28 @@ namespace mage::ui {
 	};
 
 	struct vsplit_record : split_record {
-		vsplit_record(pane_record& parent, size_t pos, bool from_bottom) :
+		vsplit_record(pane_record& parent, int pos, bool from_bottom) :
 			split_record(parent, parent.current_canvas().height, pos, from_bottom) {
 			parent_canvas.subcanvas(0, this->pos, parent_canvas.width, 1)->fill({.c='-'});
 		}
 
 	protected:
 		std::unique_ptr<draw::canvas> do_update_split() override;
+	};
+
+	struct floating_record : pane_record {
+		floating_record(pane_record& parent, int x, int y, int w, int h) :
+			pane_record(parent) {
+			parent.current_canvas().subcanvas(x, y, w, h)->fill(draw::character{' '});
+			draw::draw_frame(parent.current_canvas(), x, y, w, h);
+			buf = parent.current_canvas().subcanvas(x + 1, y + 1, w - 2, h - 2);
+		}
+
+		draw::canvas & current_canvas() override {
+			return *buf;
+		}
+	private:
+		std::unique_ptr<draw::canvas> buf;
 	};
 
 	class UI {
@@ -106,16 +122,26 @@ namespace mage::ui {
 		UI& operator=(const UI&) = delete;
 		UI& operator=(UI&&) = default;
 		
-		void open_vsplit(size_t height, bool from_bottom=true) {
+		void open_vsplit(int height, bool from_bottom=true) {
 			push<vsplit_record>(top(), height, from_bottom);
 		}
 
-		void open_hsplit(size_t width, bool from_right=true) {
+		void open_hsplit(int width, bool from_right=true) {
 			push<hsplit_record>(top(), width, from_right);
 		}
 
 		void next_split() {
 			dynamic_cast<split_record &>(top()).next_split();
+		}
+
+		void open_window(int x, int y, int w, int h) {
+			push<floating_record>(top(), x, y, w, h);
+		}
+
+		void open_centred(int w, int h) {
+			auto wh = math::ivec2(w, h);
+			auto tl = get_pane_size() / 2 - wh / 2;
+			open_window(tl.x, tl.y, w, h);
 		}
 
 		void close() {
@@ -163,6 +189,33 @@ namespace mage::ui {
 			next_line();
 		}
 
+		template<typename ...Args>
+		void add_center_text(const Args& ...args) {
+			cursor().pos.x -= formatted_size(args...) / 2;
+			add_text(args...);
+		}
+
+		template<typename ...Args>
+		void add_right_text(const Args& ...args) {
+			cursor().pos.x -= formatted_size(args...);
+			add_text(args...);
+		}
+
+		void hcenter() {
+			cursor().pos.x = get_pane_size().x / 2;
+		}
+		void vcenter() {
+			cursor().pos.y = get_pane_size().y / 2;
+		}
+
+		void hright() {
+			cursor().pos.x = get_pane_size().x;
+		}
+
+		void hleft() {
+			cursor().pos.x = 0;
+		}
+
 		math::ivec2& cursor_pos() {
 			return cursor().pos;
 		}
@@ -174,6 +227,14 @@ namespace mage::ui {
 
 		math::ivec2 get_pane_size() {
 			return {(int)top().current_canvas().width, (int)top().current_canvas().height};
+		}
+
+		draw::canvas& underlying() {
+			return top().current_canvas();
+		}
+
+		void highlight_outline(uint8_t r, uint8_t g, uint8_t b) {
+			draw::draw_outline(underlying(), 0, 0, get_pane_size().x, get_pane_size().y, {.c = ' ', .br=r, .bg=g, .bb=b});
 		}
 	};
 }
