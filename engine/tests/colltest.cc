@@ -23,7 +23,8 @@ struct half_renderable : mage::draw::renderable {
 
 struct test_scene : mage::entity::scene {
     test_scene() {
-        attach_system<mage::phys::physics_params>(*this);
+        auto& pp = attach_system<mage::phys::physics_params>(*this);
+        pp.gravity = {0, 0.2};
     }
 
     void loop() override {
@@ -31,16 +32,16 @@ struct test_scene : mage::entity::scene {
 
         if (mage::ui::global_environment_cfg.input->supports_key_held()) {
             pm->velocity = 0;
-            if (mage::ui::is_held(mage::ui::global_environment_cfg.input->key_state(mage::ui::K_d).is)) pm->velocity += {0.15, 0};
-            if (mage::ui::is_held(mage::ui::global_environment_cfg.input->key_state(mage::ui::K_a).is)) pm->velocity += {-0.15, 0};
-            if (mage::ui::is_held(mage::ui::global_environment_cfg.input->key_state(mage::ui::K_s).is)) pm->velocity += {0, 0.15};
-            if (mage::ui::is_held(mage::ui::global_environment_cfg.input->key_state(mage::ui::K_w).is)) pm->velocity += {0, -0.15};
+            if (mage::ui::is_held(mage::ui::global_environment_cfg.input->key_state(mage::ui::K_d).is)) pm->velocity += {1, 0};
+            if (mage::ui::is_held(mage::ui::global_environment_cfg.input->key_state(mage::ui::K_a).is)) pm->velocity += {-1, 0};
+            if (mage::ui::is_held(mage::ui::global_environment_cfg.input->key_state(mage::ui::K_s).is)) pm->velocity += {0, 1};
+            if (mage::ui::is_held(mage::ui::global_environment_cfg.input->key_state(mage::ui::K_w).is)) pm->velocity += {0, -1};
         }
         else {
-            if (mage::ui::global_environment_cfg.input->key_state(mage::ui::K_d).is == mage::ui::input_state::Pressed) pm->velocity = {0.15, 0};
-            if (mage::ui::global_environment_cfg.input->key_state(mage::ui::K_a).is == mage::ui::input_state::Pressed) pm->velocity = {-0.15, 0};
-            if (mage::ui::global_environment_cfg.input->key_state(mage::ui::K_w).is == mage::ui::input_state::Pressed) pm->velocity = {0, 0.15};
-            if (mage::ui::global_environment_cfg.input->key_state(mage::ui::K_s).is == mage::ui::input_state::Pressed) pm->velocity = {0, -0.15};
+            if (mage::ui::global_environment_cfg.input->key_state(mage::ui::K_d).is == mage::ui::input_state::Pressed) pm->velocity = {1, 0};
+            if (mage::ui::global_environment_cfg.input->key_state(mage::ui::K_a).is == mage::ui::input_state::Pressed) pm->velocity = {-1, 0};
+            if (mage::ui::global_environment_cfg.input->key_state(mage::ui::K_w).is == mage::ui::input_state::Pressed) pm->velocity = {0, 1};
+            if (mage::ui::global_environment_cfg.input->key_state(mage::ui::K_s).is == mage::ui::input_state::Pressed) pm->velocity = {0, -1};
         }
         auto& frame = mage::ui::global_environment_cfg.screen->begin_frame();
         mage::draw::camera testcamera{
@@ -77,10 +78,11 @@ int main() {
         rend2->add_renderable(std::make_shared<mage::draw::fill_renderable>(box2, mage::draw::character{'.'}));
         test_2->position() = {-5, -5};
         auto * mover = test_2->create_component<mage::phys::simulated_motion>();
-        mover->velocity = mage::math::vec2(0.026, 0.034);
+        mover->velocity = mage::math::vec2();
         auto * collidable2 = test_2->create_component<mage::collide::collidable>();
         collidable2->add_collider(mage::collide::collider(box2));
-        mover->response = std::make_shared<mage::phys::slide_response>();
+        mover->response = std::make_shared<mage::phys::bounce_response>();
+        mover->has_gravity = true;
         ts.spawn(std::move(test_2));
 
         ts.pm = mover;

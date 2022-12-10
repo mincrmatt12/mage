@@ -11,12 +11,12 @@
 	}
 }
 
-#10 = mage::prefab::prefab {
+#10 = mage::prefab::instance {
 	steps = [@1],
 	position = {x = 3, y = 3}
 }
 
-#11 = mage::prefab::prefab {
+#11 = mage::prefab::instance {
 	steps = [@1],
 	position = {x = 3, y = 8}
 }
@@ -34,7 +34,7 @@
 	}
 }
 
-#12 = mage::prefab::prefab {
+#12 = mage::prefab::instance {
 	steps = [@2],
 	position = {x = 8, y = 5}
 }
@@ -62,7 +62,7 @@
 	has_gravity = true
 }
 
-#13 = mage::prefab::prefab {
+#13 = mage::prefab::instance {
 	steps = [@3],
 	position = {x = -3, y = 0},
 	add = [
@@ -72,7 +72,7 @@
 
 #42 = mage::draw::despawn_if_offscreen 120
 
-#14 = mage::prefab::prefab {
+#14 = mage::prefab::instance {
 	steps = [@3],
 	position = {x = 2, y = 4},
 	add = [
@@ -81,22 +81,22 @@
 	]
 }
 
-#50 = mage::prefab::prefab {
+#50 = mage::prefab::instance {
 	steps = [@1],
 	position = {x = -3, y = 2.5}
 }
 
-#51 = mage::prefab::prefab {
+#51 = mage::prefab::instance {
 	steps = [@1],
 	position = {x = -3, y = -2.5}
 }
 
-#52 = mage::prefab::prefab {
+#52 = mage::prefab::instance {
 	steps = [@2],
 	position = {x = -5.5, y = 0}
 }
 
-#53 = mage::prefab::prefab {
+#53 = mage::prefab::instance {
 	steps = [@2],
 	position = {x = -0.5, y = 0}
 }

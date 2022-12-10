@@ -22,8 +22,11 @@
 	response = @7
 }
 
-#10 = mage::prefab::prefab {
-	position = {x = 0, y = 0},
+#10 = mage::prefab::instance {
 	steps = [@1, @2],
 	add = [@5, @6]
+}
+
+#30 = mage::prefab::root_marker {
+	from_prefab = @10
 }

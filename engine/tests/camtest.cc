@@ -134,16 +134,15 @@ void game() {
     {
         std::ifstream ifs{fname2};
         auto colnode = mage::data::read_from_text(ifs);
-        mage::data::serializer pfb_loader; pfb_loader.load_from(colnode.as_subnode<mage::data::collection_node>());
 
-        std::shared_ptr<mage::prefab::instance> pfb;
-        pfb_loader.for_all_loaded<mage::prefab::instance>([&](const auto& p){
-            if (pfb) return;
-            pfb = p;
-        });
+        auto pfb = std::make_shared<mage::prefab::prefab>(colnode.as_subnode<mage::data::collection_node>());
 
-        auto player = pfb->load_into_scene(ts);
-        player->position() = {-7, -7};
+        mage::prefab::instance is;
+        is.efs.push_back(pfb);
+        is.position = {-7, -7};
+
+        auto player = is.create_entity_tree();
+        ts.spawn_tree(player);
 
         ts.pm = player->lookup_component<mage::phys::simulated_motion>();
         ts.lc = player->lookup_component<mage::draw::local_camera>();

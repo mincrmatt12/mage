@@ -51,7 +51,7 @@ struct RendA : Renderer {
 		return std::make_unique<params_t>(renderer_params);
 	}
 
-	static std::shared_ptr<RendA> create_from_params(params_t&& p, mage::data::serializer& s) {
+	static std::shared_ptr<RendA> create_from_params(const params_t& p, mage::data::serializer& s) {
 		return std::make_shared<RendA>(p);
 	}
 
@@ -85,7 +85,7 @@ struct CompA : Component, Renderer {
 		return std::make_unique<params_t>(x);
 	}
 
-	static std::shared_ptr<CompA> create_from_params(params_t&& p, mage::data::serializer& s) {
+	static std::shared_ptr<CompA> create_from_params(const params_t& p, mage::data::serializer& s) {
 		return std::make_shared<CompA>(p);
 	}
 
@@ -130,7 +130,7 @@ struct CompB : Component {
 		return y;
 	}
 
-	static std::shared_ptr<CompB> create_from_params(params_t&& p, mage::data::serializer& s) {
+	static std::shared_ptr<CompB> create_from_params(const params_t& p, mage::data::serializer& s) {
 		auto res = std::make_shared<CompB>(p);
 		res->subcomp = s.resolve_reference(p.additional);
 		res->subrend = s.resolve_reference(p.rend);
@@ -166,7 +166,7 @@ struct Entity final {
 		components.push_back(c);
 	}
 
-	static std::shared_ptr<Entity> create_from_params(params_t&& p, mage::data::serializer& s) {
+	static std::shared_ptr<Entity> create_from_params(const params_t& p, mage::data::serializer& s) {
 		auto res = std::make_shared<Entity>(p.pos);
 		for (auto& x : p.components) res->attach(s.resolve_reference(x));
 		return res;
