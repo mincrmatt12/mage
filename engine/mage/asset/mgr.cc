@@ -15,7 +15,7 @@ namespace mage::asset {
                 const auto tail = name.substr(fs_vector.prefix.size());
                 auto target_path = fs_vector.disk_path / tail;
                 if (std::filesystem::exists(target_path)) {
-                    return blob(fs_vector.format, std::make_unique<std::ifstream>(target_path));
+                    return blob(fs_vector.format, name, std::make_unique<std::ifstream>(target_path));
                 }
             }
         }
@@ -41,10 +41,16 @@ namespace mage::asset {
         if (cache.contains({ert.key, desired_type})) return cache.at({ert.key, desired_type});
         auto blb = read(ert.key);
         if (providers.contains(desired_type)) {
+            // DEBUG
             std::cout << "loading " << ert.key << "\n";
-            auto res = providers.at(desired_type)->load_from(blb);
-            cache[{ert.key, desired_type}] = res;
-            return res;
+            try {
+                auto res = providers.at(desired_type)->load_from(blb);
+                cache[{ert.key, desired_type}] = res;
+                return res;
+            }
+            catch (const data::format_error &e) {
+                throw data::format_error("error in " + ert.key + ": " + e.what());
+            }
         }
         return {};
     }

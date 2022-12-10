@@ -17,13 +17,15 @@ namespace mage::asset {
 			FmtUnknown
 		} file_format;
 
+		const std::string file_name;
+
 		// Always works, but may copy stuff into ram unnecessarily (rip spanstream)
 		std::istream& get_as_stream();
 		// Only returns if backed_by == BlobMemory
 		util::subrange<const uint8_t *> get_as_memory();
 
-		blob(fmt f, std::unique_ptr<std::istream> &&strm) : backed_by(BlobFStream), file_format(f), strm(std::move(strm)) {}
-		blob(fmt f, const uint8_t * begin, const uint8_t * end) : backed_by(BlobMemory), file_format(f), begin(begin), end(end) {}
+		blob(fmt f, const std::string& name, std::unique_ptr<std::istream> &&strm) : backed_by(BlobFStream), file_format(f), file_name(name), strm(std::move(strm)) {}
+		blob(fmt f, const std::string& name, const uint8_t * begin, const uint8_t * end) : backed_by(BlobMemory), file_format(f), file_name(name), begin(begin), end(end) {}
 	private:
 		std::unique_ptr<std::istream> strm;
 		const uint8_t * begin, * end;
