@@ -1,6 +1,6 @@
 ENGINE_DIR = $(realpath ../engine)
 GAME_NAME := orber
 
-OPTFLAGS := -O2 -fsanitize=address
+OPTFLAGS := -ggdb3 -fsanitize=address -O2
 
 include $(ENGINE_DIR)/game.mk
