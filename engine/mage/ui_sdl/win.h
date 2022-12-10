@@ -26,6 +26,8 @@ namespace mage::ui {
 			return wants_exit;
 		}
 
+		double tick_hz() override {return 60;}
+
 	private:
 		std::unique_ptr<draw::memory_backed_canvas> canvas;
 		sdl::surf_ptr fnt_tex;

@@ -40,7 +40,7 @@ namespace mage::ui {
 		virtual bool request_tick_hz(double target) {return false;}
 
 		// Compute the current effective tick per second (or <zero if not supported)
-		virtual double effective_tick_hz() {return -1;}
+		virtual double delta_t_seconds() {return 1/tick_hz();}
 	};
 
 	// The environment_cfg aggregates all the implementations of environment-interaction objects: the screen backend, the keyboard/mouse backend, the sound backend, etc.
