@@ -31,6 +31,20 @@ namespace mage::phys {
 		virtual response_type respond(collide::collidable& moving_object, collide::collidable& hit_object, math::vec2& eph_vel_vec, math::vec2& cont_vel_vec, const math::vec2& normal) = 0;
 	};
 
+	struct die_response : collision_response {
+		die_response() {}
+
+		using params_t = data::empty_params;
+		static std::shared_ptr<die_response> create_from_params(const params_t&, data::serializer&) {
+			return std::make_shared<die_response>();
+		}
+
+		response_type respond(collide::collidable &moving_object, collide::collidable &hit_object, math::vec2 &eph_vel_vec, math::vec2 &cont_vel_vec, const math::vec2 &normal) override {
+			moving_object.get_parent_entity()->kill();
+			return response_type::Ignore;
+		}
+	};
+
 	struct stop_response : collision_response {
 		stop_response() {}
 
@@ -103,6 +117,13 @@ namespace mage::phys {
 
 		event::subscribable<evt::collided_event> collided() {
 			return events;
+		}
+
+		using params_t = mage::data::wrapper_params<mage::data::shared_ref<collision_response>>;
+		static std::shared_ptr<event_response> create_from_params(const params_t& p, mage::data::serializer &s) {
+			auto res = std::make_shared<event_response>();
+			res->base = s.resolve_reference(p);
+			return res;
 		}
 	private:
 		event::source<evt::collided_event> events;
