@@ -244,7 +244,7 @@ ok2:
             while (true) {
                 is >> std::ws;
                 if (is.eof()) return res;
-                if (is.peek() == ';') {
+                while (is.peek() == ';') {
                     while (is.get() != '\n' && is) continue;
                     is >> std::ws;
                 }
