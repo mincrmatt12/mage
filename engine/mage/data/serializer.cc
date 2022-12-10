@@ -31,10 +31,15 @@ namespace mage::data {
 	}
 
     void serializer::load_typed_object_into(const object_node& on, record& record) {
-		// First, find the object type
-		record.resolved_schema = &lookup_schema_for(on.type_name);
-		// Next, resolve the parameters
-		record.params = record.resolved_schema->load_params(on.data, *this);
+        try {
+            // First, find the object type
+            record.resolved_schema = &lookup_schema_for(on.type_name);
+            // Next, resolve the parameters
+            record.params = record.resolved_schema->load_params(on.data, *this);
+        }
+        catch (const format_error& e) {
+            throw format_error(std::string("error loading object #") + std::to_string(on.key) + ": " + e.what());
+        }
     }
 
 	void serializer::load_typed_object(const object_node& on) {
@@ -64,7 +69,12 @@ namespace mage::data {
 
     void serializer::instantiate_loaded_parameters() {
 		for (size_t idx : file_order) {
-            instantiate_record(records[idx]);
+            try {
+                instantiate_record(records[idx]);
+            }
+            catch (const format_error& e) {
+                throw format_error("error resolving object #" + std::to_string(idx) + ": " + e.what());
+            }
 		}
     }
 

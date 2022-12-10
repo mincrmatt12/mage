@@ -136,7 +136,7 @@ namespace mage::entity {
 		}
 
 		auto lookup_components(const std::type_info& component_type) const {
-			return lookup_components_result<component, decltype(components)::const_iterator>(components.equal_range(component_type));
+			return lookup_components_result<const component, decltype(components)::const_iterator>(components.equal_range(component_type));
 		}
 
 		template<is_component Component>
@@ -146,7 +146,7 @@ namespace mage::entity {
 
 		template<is_component Component>
 		auto lookup_components() const {
-			return lookup_components_result<Component, decltype(components)::const_iterator>(components.equal_range(typeid(Component)));
+			return lookup_components_result<const Component, decltype(components)::const_iterator>(components.equal_range(typeid(Component)));
 		}
 
 		template<is_component Component>
@@ -270,8 +270,16 @@ namespace mage::entity {
 			}
 		}
 
-		entity * get_parent() const {
+		const entity * get_parent() const {
 			return parent.lock().get();
+		}
+
+		entity * get_parent() {
+			return parent.lock().get();
+		}
+
+		const scene * get_scene() const {
+			return scene;
 		}
 
 		scene * get_scene() {
@@ -319,10 +327,6 @@ namespace mage::entity {
 		}
 
 		void set_parent(entity *new_parent);
-
-		auto get_children() {
-			return util::subrange(children.begin(), children.end());
-		}
 
 		auto get_children() const {
 			return util::subrange(children.begin(), children.end());

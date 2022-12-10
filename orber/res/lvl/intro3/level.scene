@@ -92,8 +92,8 @@
 		bullet_damage = {},
 		bullet_appearance = !"pfb/bullappear.prefab",
 
-		vel = 0.2,
-		offset = 100
+		vel = 12,
+		offset = 1.8
 	}
 }
 

@@ -153,6 +153,7 @@ namespace orber {
 		bool wants_to_exit() override {return level_won;}
 	private:
 		void load_level();
+		void try_dbg_reload_level();
 
 		level_data * ldat;
 		player_data * pdat;
@@ -162,10 +163,16 @@ namespace orber {
 		enum state_t {
 			StatePlaying, // Game is playing
 			StatePaused,  // Game is paused
-			StateDead     // Game is showing "you died" screen
+			StateDead,    // Game is showing "you died" screen
+
+			// debug states
+
+			StateLevelFailedToLoad // Game is showing an error message
 		} state = StatePlaying;
 
 		bool level_won = false;
 		const char * death_message = "";
+
+		std::string last_error_message;
 	};
 };

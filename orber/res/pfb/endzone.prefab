@@ -81,7 +81,7 @@
 
 #21 = mage::draw::animator {
 	frames = [@1, @2, @3],
-	period = 7
+	period = 0.10
 }
 
 ;; level end trigger region

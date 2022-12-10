@@ -1,9 +1,10 @@
 #include "turret.h"
 #include "mage/prefab/loader.h"
+#include "mage/ui/environment.h"
 
 namespace orber {
     void turret::tick() {
-        ++this->remaining_time;
+        this->remaining_time += mage::ui::global_environment_cfg.timebase->delta_t_seconds();
         if (this->remaining_time >= period) {
             this->remaining_time = 0;
 

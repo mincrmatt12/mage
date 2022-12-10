@@ -43,7 +43,7 @@
 
 #14 = mage::draw::animator {
 	frames = [@10, @11, @12, @11],
-	period = 10
+	period = 0.16
 }
 
 #2 = mage::entity::entity {

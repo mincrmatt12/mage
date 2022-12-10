@@ -80,11 +80,13 @@ namespace orber {
 
         using namespace mage::ui;
 
+        auto dt = global_environment_cfg.timebase->delta_t_seconds();
+
         math::vec2 desired_velocity = 0;
-        if (is_held(global_environment_cfg.input->key_state(K_s).is)) desired_velocity += {0, 0.16};
-        if (is_held(global_environment_cfg.input->key_state(K_w).is)) desired_velocity += {0, -0.16};
-        if (is_held(global_environment_cfg.input->key_state(K_a).is)) player_entity->angle() -= 0.05;
-        if (is_held(global_environment_cfg.input->key_state(K_d).is)) player_entity->angle() += 0.05;
+        if (is_held(global_environment_cfg.input->key_state(K_s).is)) desired_velocity += {0, 9};
+        if (is_held(global_environment_cfg.input->key_state(K_w).is)) desired_velocity += {0, -9};
+        if (is_held(global_environment_cfg.input->key_state(K_a).is)) player_entity->angle() -= dt * 2;
+        if (is_held(global_environment_cfg.input->key_state(K_d).is)) player_entity->angle() += dt * 2;
 
         player_motion->velocity = math::mat3::rotate(player_entity->angle()) * desired_velocity;
     }
@@ -124,10 +126,52 @@ namespace orber {
         events.fire(player_died_event{r});
     }
 
+    void play_scene::try_dbg_reload_level() {
+        auto priorpos = pdat->get_player() ? pdat->get_player()->position() : ldat->data.start_pos;
+        auto priorangle = pdat->get_player() ? pdat->get_player()->angle() : 0;
+        // kill all entites
+        for (const auto& eptr : get_entities()) {
+            eptr->kill();
+        }
+        this->garbage_collect_entities();
+        try {
+            mage::asset::asset_manager::default_instance().reset_cache();
+            load_level();
+            pdat->spawn_new_player();
+            pdat->get_player()->position() = priorpos;
+            pdat->get_player()->angle() = priorangle;
+
+            state = StatePlaying;
+        }
+        catch (const std::exception &e) {
+            state = StateLevelFailedToLoad;
+            last_error_message = e.what();
+        }
+    }
+
     void play_scene::loop() {
         using namespace mage::ui;
 
         UI ui{global_environment_cfg.screen->begin_frame()};
+
+        switch (state) {
+            case StateLevelFailedToLoad:
+                ui.add_text("Level failed to load!");
+                ui.add_text(last_error_message);
+                ui.next_line();
+                ui.add_text("[shift+R] to retry");
+
+                this->ticking_entities = false;
+
+                if (const auto &ks = global_environment_cfg.input->key_state(K_r); ks.shift() && ks.is == input_state::Pressed) {
+                    try_dbg_reload_level();
+                }
+
+                global_environment_cfg.screen->end_frame();
+                return;
+            default:
+                break;
+        }
 
         ui.open_vsplit(6);
         pdat->draw_player_view(ui);
@@ -175,36 +219,13 @@ namespace orber {
                 {
                     // DEBUG: allow reloading the level
                     if (const auto &ks = global_environment_cfg.input->key_state(K_r); ks.shift() && ks.is == input_state::Pressed) {
-                        // Check if level is still valid.
-                        try {
-                            std::string level_content = level_path + "/level.scene"s;
-                            auto blb = asset::asset_manager::default_instance().read(level_content);
-                            mage::asset::load_from_blob(blb);
-                        }
-                        catch (const mage::data::format_error& e) {
-                            std::cerr << "caught format error, not loading: " << e.what() << "\n";
-                            goto skip;
-                        }
-
-                        auto priorpos = pdat->get_player()->position();
-                        auto priorangle = pdat->get_player()->angle();
-                        // kill all entites
-                        for (const auto& eptr : get_entities()) {
-                            eptr->kill();
-                        }
-                        this->garbage_collect_entities();
-                        mage::asset::asset_manager::default_instance().reset_cache();
-                        load_level();
-                        pdat->spawn_new_player();
-                        pdat->get_player()->position() = priorpos;
-                        pdat->get_player()->angle() = priorangle;
+                        try_dbg_reload_level();
                     }
-skip:;
 
                     // Allow pausing
-                    if (global_environment_cfg.input->key_state(K_ESCAPE).is == input_state::Pressed) state = StatePaused;
+                    else if (global_environment_cfg.input->key_state(K_ESCAPE).is == input_state::Pressed) state = StatePaused;
                     // DEBUG: allow kill
-                    if (global_environment_cfg.input->key_state(K_k).is == input_state::Pressed) {
+                    else if (global_environment_cfg.input->key_state(K_k).is == input_state::Pressed) {
                         pdat->damage_player(1, false);
                     }
 

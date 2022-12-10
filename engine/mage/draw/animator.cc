@@ -1,10 +1,11 @@
 #include "animator.h"
+#include "mage/ui/environment.h"
 
 namespace mage::draw {
     void animator::tick() {
         disable_all();
         frames[active_frame]->enabled = true;
-        ++next_cycle;
+        next_cycle += ui::global_environment_cfg.timebase->delta_t_seconds();
         if (next_cycle >= period) {
             next_cycle = 0;
             ++active_frame;

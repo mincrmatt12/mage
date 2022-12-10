@@ -27,6 +27,7 @@ namespace mage::ui {
 		}
 
 		double tick_hz() override {return 60;}
+		double delta_t_seconds() override {return delta_t_last;}
 
 	private:
 		std::unique_ptr<draw::memory_backed_canvas> canvas;
@@ -35,6 +36,7 @@ namespace mage::ui {
 		sdl::win_ptr window;
 
 		uint32_t sdl_ticker = 0;
+		double delta_t_last = 1/60.;
 		bool wants_exit = false;
 
 		std::map<k_key, key_event> keystates;

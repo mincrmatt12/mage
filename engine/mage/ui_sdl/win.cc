@@ -222,8 +222,9 @@ namespace mage::ui {
         }
         else {
             auto elapsed = sdl_ticker - std::exchange(sdl_ticker, SDL_GetTicks());
-            if (elapsed > (1000 / 60)) return;
-            SDL_Delay((1000 / 60) - elapsed);
+            delta_t_last = std::max(elapsed / 1000., 1 / tick_hz());
+            if (elapsed > (1000 / tick_hz())) return;
+            SDL_Delay((1000 / tick_hz()) - elapsed);
         }
     }
 

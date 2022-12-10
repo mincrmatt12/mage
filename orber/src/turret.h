@@ -13,8 +13,8 @@ namespace orber {
 			hazard::params_t bullet_damage;
 			mage::data::shared_ref<const mage::prefab::entity_factory> bullet_appearance;
 
-			int period = 120;
-			int offset = 0;
+			double period = 2;
+			double offset = 0;
 			bool start_enabled = true;
 
 			double vel = 0.2;
@@ -32,16 +32,16 @@ namespace orber {
 			);
 		};
 
-		turret(fired_bullet::kind typ, const hazard::params_t &dmg, const std::shared_ptr<const mage::prefab::entity_factory> bullet_appearance, int period=120, double vel=0.3, int offset=0) : 
+		turret(fired_bullet::kind typ, const hazard::params_t &dmg, const std::shared_ptr<const mage::prefab::entity_factory> bullet_appearance, double period=2, double vel=0.3, double offset=0) : 
 			period(period), vel(vel), bg(std::make_shared<fired_bullet>(fired_bullet::params_t{typ, dmg})), bullet_appearance(bullet_appearance), remaining_time(offset) {}
 
 		static std::shared_ptr<turret> create_from_params(const params_t& pms, mage::data::serializer &s) {
 			auto x = std::make_shared<turret>(pms.bullet_type, pms.bullet_damage, s.resolve_reference(pms.bullet_appearance), pms.period, pms.vel);
-			x->enabled = pms.start_enabled;
+			x->set_enabled(pms.start_enabled);
 			return x;
 		}
 
-		int period = 120;
+		double period = 2;
 		double vel = 0.3;
 
 	protected:
@@ -50,7 +50,7 @@ namespace orber {
 	private:
 		std::shared_ptr<fired_bullet> bg;
 		std::shared_ptr<const mage::prefab::entity_factory> bullet_appearance;
-		int remaining_time = 0;
+		double remaining_time = 0;
 	};
 
 	struct turret_builder : mage::prefab::entity_factory {
@@ -86,8 +86,8 @@ namespace orber {
 		fired_bullet::kind typ; 
 		const hazard::params_t dmg; 
 		const std::shared_ptr<const mage::prefab::entity_factory> bullet_appearance; 
-		int period=120; 
-		int offset=0;
+		double period=2; 
+		double offset=0;
 		double vel=0.3;
 	};
 }
