@@ -28,7 +28,9 @@ namespace mage::math {
 		}
 
 		void decompose(vec2& translation, vec2& scale, double angle) const;
-		math::vec2 translation() const;
+		math::vec2 translation() const {
+			return {data[0][2], data[1][2]};
+		}
 		math::vec2 scaling() const;
 		double rotation() const;
 
