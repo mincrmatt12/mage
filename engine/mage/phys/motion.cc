@@ -1,6 +1,7 @@
 #include "motion.h"
 #include "mage/data/format.h"
 #include "mage/entity/scene.h"
+#include "mage/ui/environment.h"
 
 namespace mage::phys {
     struct collision_record {
@@ -16,26 +17,44 @@ namespace mage::phys {
     void simulated_motion::tick() {
         // Get physics parameters from the scene
         const auto& params = get_parent_entity()->get_scene()->lookup_system<physics_params>();
-        (void)params; // todo
-
-        // TODO: check on ground for gravity
-        //
-        // TODO: transform velocity vector to make it in local coordinates (global version is world coords)
-        
-        // If velocity is zero, do nothing
-        if (velocity.length() < math::small) return;
 
         // Otherwise, get all colliders.
         auto our_collidables = get_parent_entity()->lookup_components<collide::collidable>();
 
+        if (has_gravity) {
+            // Check on-ground
+            is_on_ground = false;
+            if (accumulated_gravity.dot(params.gravity) > 0) {
+                for (const auto& oc : our_collidables) {
+                    for (const auto* tc : oc->get_intersecting_collidables(math::mat3::translate(params.gravity))) {
+                        if (response->will_ignore(*oc, *tc)) continue;
+                        is_on_ground = true;
+                        break;
+                    }
+                }
+            }
+
+            if (is_on_ground) {
+                accumulated_gravity = 0;
+            }
+            else {
+                accumulated_gravity += params.gravity * mage::ui::global_environment_cfg.timebase->delta_t_seconds();
+            }
+        }
+
+        auto effective_vel = effective_velocity() * mage::ui::global_environment_cfg.timebase->delta_t_seconds();
+        
+        // If velocity is zero, do nothing
+        if (effective_vel.length() < math::small) return;
+
         if (our_collidables.empty()) {
             // We have no collision, just move by the velocity
-            this->get_parent_entity()->position() += velocity;
+            this->get_parent_entity()->position() += effective_vel;
             return;
         }
 
         // Otherwise, start the collision loop
-        auto active_vel = velocity; int iterations = 0;
+        auto active_vel = effective_vel; int iterations = 0;
         while (active_vel.length() > math::small) {
             ++iterations;
             if (iterations > 10) return; // give up if stuck
@@ -89,7 +108,6 @@ namespace mage::phys {
                 math::vec2 new_vel = velocity;
                 
                 get_parent_entity()->position() = old_pos + collision.offs * active_vel;
-
                 switch (response->respond(*collision.src, *collision.tgt, out_vel, new_vel, collision.normal)) {
                     case response_type::Ignore:
                         // ignoring collision, try next one
@@ -98,10 +116,19 @@ namespace mage::phys {
                         velocity = new_vel;
                     case response_type::Reacted:
                         active_vel = out_vel;
-                        goto break_inner;
+                        break;
                 }
+
+                new_vel = accumulated_gravity;
+                out_vel = 0;
+
+                // Handle gravity now too.
+                if (response->respond(*collision.src, *collision.tgt, out_vel, new_vel, collision.normal, false) == response_type::ReactedWithNewVelocity) {
+                    accumulated_gravity = new_vel;
+                }
+
+                break;
             }
-break_inner:;
         }
 
         this->get_parent_entity()->position() += active_vel;

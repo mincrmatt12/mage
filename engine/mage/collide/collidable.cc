@@ -8,9 +8,9 @@ namespace mage::collide {
         return entity::may_have_box::aggregate(colliders.begin(), colliders.end());
     }
 
-    std::set<collidable *> collidable::get_intersecting_collidables() {
+    std::set<collidable *> collidable::get_intersecting_collidables(const math::mat3& extra) {
         auto res = std::set<collidable *>();
-        auto et = get_parent_entity()->world_transform();
+        auto et = get_parent_entity()->world_transform() * extra;
 
         for (const auto& ent : get_parent_entity()->get_scene()->get_entities_in_box(et * get_parent_entity()->get_bounding_box())) {
             if (ent == get_parent_entity()) continue;

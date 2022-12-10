@@ -31,7 +31,7 @@ namespace mage::collide {
 
 	struct collidable : entity::component, collider_holder {
 		// return all entities in the world which are intersecting with us.
-		std::set<collidable *> get_intersecting_collidables();
+		std::set<collidable *> get_intersecting_collidables(const math::mat3& offset = {});
 
 		bool has_bounding_box() const override {
 			return collider_holder::has_bounding_box();

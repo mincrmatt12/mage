@@ -8,7 +8,7 @@
 namespace mage::phys {
 	struct simulated_motion : entity::behaviour {
 		std::shared_ptr<collision_response> response;
-		bool has_gravity;
+		bool has_gravity = false;
 		math::vec2 velocity;
 
 		struct params_t : data::params_base {
@@ -31,7 +31,23 @@ namespace mage::phys {
 			return res;
 		}
 
+		// Returns the actual velocity of the object right now, including the gravity term.
+		math::vec2 effective_velocity() const {
+			return velocity + accumulated_gravity;
+		}
+
+		bool on_ground() const {
+			return is_on_ground;
+		}
+
+		void add_gravity_impulse(math::vec2 jump) {
+			accumulated_gravity += jump;
+		}
+
 	protected:
+		math::vec2 accumulated_gravity{};
+		bool is_on_ground = false;
+
 		void tick() override;
 	};
 }
