@@ -15,7 +15,7 @@ namespace mage::draw {
         for (int x = x0; x < x1; ++x) target.at(x, y) = c;
     }
 
-    void draw_dbg_outline(draw::canvas &target, int x, int y, int w, int h) {
+    void draw_frame(draw::canvas &target, int x, int y, int w, int h) {
         draw_vline(target, x, y, y + h, character{'|'});
         draw_vline(target, x + w - 1, y, y + h, character{'|'});
         draw_hline(target, y, x, x + w, character{'-'});
@@ -24,5 +24,12 @@ namespace mage::draw {
         if (target.contains(x+w-1, y)) target.at(x+w-1, y) = character{'+'};
         if (target.contains(x, y+h-1)) target.at(x, y+h-1) = character{'+'};
         if (target.contains(x+w-1, y+h-1)) target.at(x+w-1, y+h-1) = character{'+'};
+    }
+
+    void draw_outline(draw::canvas &target, int x, int y, int w, int h, character c) {
+        draw_vline(target, x, y, y + h, c);
+        draw_vline(target, x + w - 1, y, y + h, c);
+        draw_hline(target, y, x, x + w, c);
+        draw_hline(target, y + h - 1, x, x + w, c);
     }
 }
