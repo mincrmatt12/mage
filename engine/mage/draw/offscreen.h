@@ -7,6 +7,9 @@ namespace mage::draw {
 	struct despawn_if_offscreen : entity::behaviour, event::handler<event::empty_event>, event::handler<entity::evt::new_component_event> {
 		int timeout = 10;
 
+		despawn_if_offscreen() {}
+		despawn_if_offscreen(int timeout) : timeout(timeout) {}
+
 		void on(const event::empty_event &e) override;
 		void on(const entity::evt::new_component_event &e) override;
 		using entity::behaviour::on;
