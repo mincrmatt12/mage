@@ -13,7 +13,6 @@ namespace mage::prefab {
     }
 
     std::shared_ptr<entity::entity> instance::create_entity_tree() const {
-        if (efs.empty()) throw std::runtime_error("empty prefab instance");
         std::shared_ptr<entity::entity> res;
         for (auto& ef : efs) {
             if (ef->supports_layering() && !res) {
@@ -28,8 +27,10 @@ namespace mage::prefab {
             }
             else if (!ef->supports_layering() && res) throw std::runtime_error("cannot use non-layerable prefab as step");
         }
+        if (!res) res = std::make_shared<entity::entity>();
         res->position() = position;
         res->angle() = angle;
+        res->scale() = scale;
         res->name = name;
         for (const auto& c : added) {
             res->attach_component(c);
@@ -43,10 +44,9 @@ namespace mage::prefab {
     auto prefab_serz = data::register_serializable<instance>("mage::prefab::instance");
 
     void prefab::build(std::shared_ptr<entity::entity> &on) const {
+        // Recreate entity tree.
+        loaded_collection_holder.instantiate_loaded_parameters();
         try {
-            // Recreate entity tree.
-            loaded_collection_holder.instantiate_loaded_parameters();
-
             auto root = loaded_collection_holder.single_loaded<root_marker>();
             if (root->as_ent) on = root->as_ent;
             else on = root->as_nested->create_entity_tree();

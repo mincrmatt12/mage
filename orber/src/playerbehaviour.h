@@ -1,3 +1,4 @@
+#include "mage/entity/component.h"
 #include <mage/phys/response.h>
 
 namespace orber {

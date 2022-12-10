@@ -23,7 +23,9 @@ namespace mage::entity {
 
     entity::~entity() {
         while (!children.empty()) {
-            (*children.begin())->set_parent(nullptr);
+            auto chld = *children.begin();
+            if (chld->get_parent()) chld->set_parent(nullptr);
+            else children.erase(chld);
         }
     }
 
@@ -46,10 +48,13 @@ namespace mage::entity {
     }
 
     void entity::set_parent(entity *new_parent) {
-        if (parent) parent->children.erase(this->shared_from_this());
-        parent = new_parent;
-        if (!parent) return;
-        parent->children.insert(this->shared_from_this());
+        if (auto x = parent.lock()) x->children.erase(this->shared_from_this());
+        if (!new_parent) {
+            parent.reset();
+            return;
+        }
+        parent = new_parent->weak_from_this();
+        new_parent->children.insert(this->shared_from_this());
     }
 
     void entity::spawn(::mage::entity::scene *sc, ::mage::entity::entity_collection *ec) {

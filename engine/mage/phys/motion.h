@@ -8,8 +8,8 @@
 namespace mage::phys {
 	struct simulated_motion : entity::behaviour {
 		std::shared_ptr<collision_response> response;
-		math::vec2 velocity;
 		bool has_gravity;
+		math::vec2 velocity;
 
 		struct params_t : data::params_base {
 			data::shared_ref<collision_response> response;

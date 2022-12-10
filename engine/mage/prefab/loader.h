@@ -14,6 +14,7 @@ namespace mage::prefab {
 		std::vector<std::shared_ptr<entity::entity>> extra_children;
 		// Transform of target entity.
 		math::vec2 position{};
+		math::vec2 scale{1};
 		double angle{};
 		// name
 		std::string name{};
@@ -22,13 +23,15 @@ namespace mage::prefab {
 			std::vector<data::shared_ref<const entity_factory>> steps;
 			std::vector<data::shared_ref<entity::component>> add;
 			std::vector<data::shared_ref<entity::entity>> childs;
-			math::vec2 position;
+			math::vec2 position{};
+			math::vec2 scale{1};
 			double angle{};
 			std::string name{};
 
 			MAKE_POD_FRIEND_LOADER(params_t,
 				POD_FIELD(steps),
-				POD_FIELD(position),
+				POD_OPT_FIELD(position),
+				POD_OPT_FIELD(scale),
 				POD_OPT_FIELD(angle),
 				POD_OPT_FIELD(add),
 				POD_OPT_FIELD(name),
@@ -41,6 +44,7 @@ namespace mage::prefab {
 			for (const auto& x : pms.add) res->added.push_back(s.resolve_reference(x));
 			for (const auto& x : pms.childs) res->extra_children.push_back(s.resolve_reference(x));
 			res->position = pms.position;
+			res->scale = pms.scale;
 			res->angle = pms.angle;
 			res->name = pms.name;
 			return res;

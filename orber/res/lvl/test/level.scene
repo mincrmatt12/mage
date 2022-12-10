@@ -103,10 +103,21 @@
 
 #100 = mage::prefab::instance {
 	steps = [!"pfb/orb.prefab"],
-	position = {x = -5, y = -6}
+	position = {x = -1, y = -6}
 }
 
 #101 = mage::prefab::instance {
 	steps = [!"pfb/orb.prefab"],
-	position = {x = -6, y = -6}
+	position = {x = -4, y = -6}
+}
+
+#102 = mage::prefab::instance {
+	steps = [!"pfb/orb.prefab"],
+	position = {x = -3, y = 3}
+}
+
+#200 = mage::prefab::instance {
+	steps = [!"pfb/endzone.prefab"],
+	position = {x = 10, y = -10},
+	scale = {x = 1.5, y = 1.0}
 }

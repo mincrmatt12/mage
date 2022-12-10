@@ -31,11 +31,13 @@ namespace mage::draw {
         z_buffer height_buffer{target};
 
         for (auto* entity : scene.get_entities_in_box(camera.world_clip_box())) {
+            if (entity->is_dead()) continue;
             for (auto rend : entity->lookup_components<renderer>()) {
                 bool f = false;
+                auto piece_transform = camera.view_transform * entity->world_transform();
                 for (auto& piece : rend->pieces) {
+                    if (!piece->enabled) continue;
                     // Compute on-screen location
-                    auto piece_transform = camera.view_transform * entity->world_transform();
                     auto piece_bb = piece_transform * piece->get_bounding_box();
 
                     if (!camera.clipping.overlaps(piece_bb)) continue;

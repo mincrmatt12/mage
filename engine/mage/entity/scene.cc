@@ -27,7 +27,7 @@ namespace mage::entity {
             ++ticks;
             // cleanup killed entities
             this->garbage_collect_entities();
-            if (ui::global_environment_cfg.input->wants_to_exit()) break;
+            if (ui::global_environment_cfg.input->wants_to_exit() || wants_to_exit()) break;
         }
 
         active_scene = parent;

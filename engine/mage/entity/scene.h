@@ -16,8 +16,8 @@ namespace mage::entity {
 		}
 
 		template<std::derived_from<game_system> System>
-		game_system& lookup_system() {
-			return *(systems.at(typeid(System)));
+		System& lookup_system() {
+			return static_cast<System &>(*(systems.at(typeid(System))));
 		}
 
 		std::vector<entity *> get_entities_in_box(const math::aabb& box);
@@ -32,12 +32,18 @@ namespace mage::entity {
 			return ticks;
 		}
 
+		auto get_entities() const {
+			return util::subrange(entities.begin(), entities.end());
+		}
+
 		using entity_collection::component_added;
 		using entity_collection::component_removed;
 		using entity_collection::entity_added;
 		using entity_collection::entity_removed;
 
 	protected:
+		using entity_collection::garbage_collect_entities;
+
 		template<std::derived_from<game_system> System, typename ...Args>
 		System& attach_system(Args&& ...args) {
 			if (systems.contains(typeid(System))) throw std::range_error("duplicate system");
@@ -47,6 +53,8 @@ namespace mage::entity {
 		// Called every tick as part of the main tick generator loop -- should use UI instance to dispatch
 		// and draw all on-screen stuff / send input along.
 		virtual void loop() = 0;
+		// If this returns true, run() will return.
+		virtual bool wants_to_exit() {return false;}
 
 	private:
 		std::map<std::type_index, std::unique_ptr<game_system>> systems;

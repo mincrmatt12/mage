@@ -171,18 +171,18 @@ namespace mage::entity {
 		}
 
 		math::mat3 local_transform() const {
-			return math::mat3::translate(transform.position) * math::mat3::rotate(transform.angle);
+			return math::mat3::translate(transform.position) * math::mat3::scale(transform.scale) * math::mat3::rotate(transform.angle);
 		}
 
 		math::mat3 world_transform() const {
-			if (!parent) return local_transform();
-			return parent->world_transform() * local_transform();
+			if (parent.expired()) return local_transform();
+			return get_parent()->world_transform() * local_transform();
 		}
 
 		// Vectors scaled by this (with w=0) will be rotated and scaled such that adding M*v to position() will cause world_position() to change by v
 		math::mat3 world_position_transform() const {
-			if (!parent) return math::mat3{};
-			else return parent->world_transform();
+			if (parent.expired()) return math::mat3{};
+			else return get_parent()->world_transform();
 		}
 
 		math::vec2 world_position() const {
@@ -197,6 +197,10 @@ namespace mage::entity {
 			return transform.position;
 		}
 
+		const math::vec2& scale() const {
+			return transform.scale;
+		}
+
 		const double& angle() const {
 			return transform.angle;
 		}
@@ -207,6 +211,10 @@ namespace mage::entity {
 
 		double& angle() {
 			return transform.angle;
+		}
+
+		math::vec2& scale() {
+			return transform.scale;
 		}
 
 		bool is_dead() const {
@@ -262,8 +270,8 @@ namespace mage::entity {
 			}
 		}
 
-		entity * get_parent() {
-			return parent;
+		entity * get_parent() const {
+			return parent.lock().get();
 		}
 
 		scene * get_scene() {
@@ -278,7 +286,8 @@ namespace mage::entity {
 			// entity name
 			std::string name{};
 			// transform
-			math::vec2 position;
+			math::vec2 position{};
+			math::vec2 scale{1};
 			double     angle{0};
 			// children
 			std::vector<data::shared_ref<entity>> children;
@@ -287,9 +296,10 @@ namespace mage::entity {
 			MAKE_POD_FRIEND_LOADER(params_t,
 				POD_OPT_FIELD(name),
 				POD_OPT_FIELD(angle),
+				POD_OPT_FIELD(scale),
 				POD_OPT_FIELD(children),
-				POD_FIELD(components),
-				POD_FIELD(position)
+				POD_OPT_FIELD(position),
+				POD_FIELD(components)
 			);
 		};
 
@@ -298,6 +308,7 @@ namespace mage::entity {
 			res->name = pms.name;
 			res->transform.position = pms.position;
 			res->transform.angle = pms.angle;
+			res->transform.scale = pms.scale;
 			for (const auto& chld : pms.children) {
 				s.resolve_reference(chld)->set_parent(res.get());
 			}
@@ -320,7 +331,7 @@ namespace mage::entity {
 
 		std::multimap<std::type_index, std::shared_ptr<component>> components{};
 		std::set<std::shared_ptr<entity>> children;
-		entity * parent{};
+		std::weak_ptr<entity> parent{};
 		scene  * scene{};
 		entity_collection * ec{};
 		entity_collection::handle_t our_handle;
@@ -332,6 +343,7 @@ namespace mage::entity {
 
 		struct {
 			math::vec2 position{};
+			math::vec2 scale{1};
 			double angle{};
 		} transform;
 	};

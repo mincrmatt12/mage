@@ -233,18 +233,28 @@ ok2:
 	}
 
 	value_t read_from_text(std::istream& is) {
-		// Consume all whitespace
-		if (!(is >> std::ws)) return value_t{}; // empty
-		// Check first character for either object or #; other top level array is discarded
-		if (is.peek() != '#') return read_text_value(is);
-		// Otherwise, we're reading a normal homogenous clump of objects; load them all.
-		auto res = value_t::new_array();
-		auto& arr = res.as_subnode<collection_node>();
-		while (true) {
-			is >> std::ws;
-			if (is.eof()) return res;
-			arr.data.push_back(read_text_value(is));
-		}
+        try {
+            // Consume all whitespace
+            if (!(is >> std::ws)) return value_t{}; // empty
+            // Check first character for either object or #; other top level array is discarded
+            if (is.peek() != '#') return read_text_value(is);
+            // Otherwise, we're reading a normal homogenous clump of objects; load them all.
+            auto res = value_t::new_array();
+            auto& arr = res.as_subnode<collection_node>();
+            while (true) {
+                is >> std::ws;
+                if (is.eof()) return res;
+                if (is.peek() == ';') {
+                    while (is.get() != '\n' && is) continue;
+                    is >> std::ws;
+                }
+                arr.data.push_back(read_text_value(is));
+            }
+        } catch (const format_error &e) {
+            std::string next_bit;
+            is >> next_bit;
+            throw format_error(std::string(e.what()) + " (near " + next_bit + ")");
+        }
 	}
 
 	// Like space_generator from the wc implementation way back in A1. Prints a comma if it's not the first time it's been ostream<<'d

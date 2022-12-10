@@ -20,5 +20,8 @@ int main(int argc, char ** argv) {
     mage::ui::run_with_sdl_cfg(800, 800, [&](){
         auto scene = orber::play_scene(level_path);
         scene.run();
+        if (scene.did_win()) {
+            std::cout << "you win\n";
+        }
     });
 }
