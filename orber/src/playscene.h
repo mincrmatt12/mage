@@ -12,9 +12,28 @@ namespace orber {
 	namespace math = mage::math;
 
 	// Fired when the level needs to restart (player death, level just started, etc.)
-	struct level_restarted_event {};
+	struct level_restarted_event {
+		enum reason {
+			ReasonStart,
+			ReasonDeath,
+			ReasonDbg
+		} rsn = ReasonStart;
+	};
 	struct level_completed_event {};
 	struct orb_collected_event {};
+	struct player_died_event {
+		enum reason {
+			ReasonHazard,
+			ReasonTime
+		} rsn = ReasonHazard;
+
+		const char * death_message() const {
+			switch (rsn) {
+				case ReasonHazard: return "You died!";
+				case ReasonTime: return "Out of time!";
+			}
+		}
+	};
 
 	struct level_data : game_system
 	{
@@ -32,7 +51,7 @@ namespace orber {
 			);
 		} data;
 
-		void reset_level_state();
+		void reset_level_state(level_restarted_event::reason rsn=level_restarted_event::ReasonStart);
 
 		mage::event::subscribable<level_restarted_event> level_restarted() {
 			return events;
@@ -67,7 +86,6 @@ namespace orber {
 		}
 	private:
 		int orb_count{};
-		double time_elapsed{};
 		int collected_orbs{};
 		int bonus_orb{};
 
@@ -79,10 +97,11 @@ namespace orber {
 	{
 		player_data(const std::string& player_prefab_path, const level_data& level_dat, scene& parent);
 
-		void spawn_new_player();
+		void spawn_new_player(bool kill_existing=false);
 		void draw_player_view(mage::ui::UI& ui);
 		// Handles keyboard events to move the player around.
 		void interact_player();
+		void tick_timer();
 
 		void on(const evt::killed_event &e) override;
 
@@ -90,32 +109,63 @@ namespace orber {
 			return player_entity;
 		}
 
+		// returns whether or not player is invulnerable
+		bool damage_player(int for_points, bool instakill);
+
+		int player_health() {
+			return health;
+		}
+
+		double time_taken() {
+			return time_elapsed;
+		}
+
+		mage::event::subscribable<player_died_event> player_died() {return events;}
 	private:
+		void kill_the_player(player_died_event::reason rsn=player_died_event::ReasonHazard);
+
 		entity * player_entity{};
 		mage::draw::local_camera * player_camera{};
+		mage::draw::camera last_known_camera{};
 		mage::phys::simulated_motion * player_motion{};
 		std::shared_ptr<const mage::prefab::entity_factory> player_prefab;
+		mage::event::source<player_died_event> events;
+
 		const level_data& ldat;
+
+		// Player health / stats
+		int health{};
+
+		// Invulnerability timer
+		int will_be_vulnerable_at = 0;
+		double time_elapsed{};
 	};
 
-	struct play_scene : scene, mage::event::handler<level_completed_event> {
+	struct play_scene : scene, mage::event::handler<level_completed_event>, mage::event::handler<player_died_event> {
 		play_scene(const std::string& level_path);
 
 		bool did_win() const {return level_won;};
 
 		void on(const level_completed_event &e) override;
+		void on(const player_died_event &e) override;
 	protected:
 		void loop() override;
 		bool wants_to_exit() override {return level_won;}
 	private:
 		void load_level();
-		void reset_level() {ldat->reset_level_state();};
 
 		level_data * ldat;
 		player_data * pdat;
 
 		std::string level_path;
 
+		enum state_t {
+			StatePlaying, // Game is playing
+			StatePaused,  // Game is paused
+			StateDead     // Game is showing "you died" screen
+		} state = StatePlaying;
+
 		bool level_won = false;
+		const char * death_message = "";
 	};
 };

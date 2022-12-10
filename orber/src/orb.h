@@ -26,18 +26,20 @@ namespace orber {
 		void tick() override;
 	};
 
-	struct orb_location : mage::entity::component, mage::event::handler<level_restarted_event> {
-		constexpr static inline auto orb_pfb = "pfb/orbt.prefab";
+	struct respawner : mage::entity::component, mage::event::handler<level_restarted_event> {
+		respawner(const std::shared_ptr<const mage::prefab::entity_factory>& pfb) : pfb(pfb) {}
 		
 		void on(const level_restarted_event &e) override;
 
-		using params_t = mage::data::empty_params;
-		static std::shared_ptr<orb_location> create_from_params(const params_t&, mage::data::serializer&) {
-			return std::make_shared<orb_location>();
+		using params_t = mage::data::wrapper_params<mage::data::shared_ref<const mage::prefab::entity_factory>>;
+		static std::shared_ptr<respawner> create_from_params(const params_t&x, mage::data::serializer&s) {
+			return std::make_shared<respawner>(s.resolve_reference(x));
 		}
-	protected:
+	private:
 		std::weak_ptr<entity> the_orb;
+		std::shared_ptr<const mage::prefab::entity_factory> pfb;
 
+	protected:
 		void on_attach() override;
 	};
 }

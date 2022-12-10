@@ -10,6 +10,8 @@ int main(int argc, char ** argv) {
         return 2;
     }
 
+    std::cout << "starting orber\n";
+
     // Register asset paths
     mage::data::default_external_source() = &mage::asset::asset_manager::default_instance();
     mage::asset::asset_manager::default_instance().add_search_path(GAME_RES_DIR "lvl/", "lvl/");
