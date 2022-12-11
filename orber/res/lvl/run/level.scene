@@ -1,0 +1,160 @@
+#1 = mage::prefab::box {
+	size = {x = 15, y = 1},
+	content = {
+		c = '#'
+	},
+	r_height = 2
+}
+
+#10 = mage::prefab::instance {
+	steps = [@1],
+	position = {x = 5.5, y = 8}
+}
+
+#11 = mage::prefab::instance {
+	steps = [@1],
+	position = {x = 10, y = 3}
+}
+
+#2 = mage::prefab::box {
+	size = {x = 1, y = 10},
+	content = {
+		c = '#'
+	},
+	r_height = 2
+}
+
+#3 = mage::prefab::box {
+	size = {x = 1, y = 6.0},
+	content = {
+		c = '#'
+	},
+	r_height = 2
+}
+
+#4 = mage::prefab::box {
+	size = {x = 5, y = 1.0},
+	content = {
+		c = '#'
+	},
+	r_height = 2
+}
+
+#20 = mage::prefab::instance {
+	steps = [@2],
+	position = {x = -1.5, y = 3}
+}
+
+#21 = mage::prefab::instance {
+	steps = [@3],
+	position = {x = 3, y = 0}
+}
+
+#22 = mage::prefab::instance {
+	steps = [@4],
+	position = {x = 0, y = -2}
+}
+
+#400 = orber::turret_builder {
+	base = !"pfb/turbase.prefab",
+	gun =  !"pfb/sturretg.prefab",
+	turret = {
+		bullet_type = "SingleBullet",
+		bullet_damage = {},
+		bullet_appearance = !"pfb/bullappear.prefab",
+
+		vel = 14,
+		offset = 0.2,
+		period = 1.0
+	}
+}
+
+#500 = mage::prefab::instance {
+	steps = [@400],
+	position = {x = -0.6, y = 6.5},
+	angle = 0
+}
+
+#401 = orber::turret_builder {
+	base = !"pfb/turbase.prefab",
+	gun =  !"pfb/sturretg.prefab",
+	turret = {
+		bullet_type = "SingleBullet",
+		bullet_damage = {},
+		bullet_appearance = !"pfb/bullappear.prefab",
+
+		vel = 14,
+		offset = 0.7,
+		period = 1.0
+	}
+}
+
+#501 = mage::prefab::instance {
+	steps = [@401],
+	position = {x = -0.6, y = 4.5},
+	angle = 0
+}
+
+#600 = mage::prefab::instance {
+	steps = [!"pfb/3orb.prefab"],
+	position = {x = 6.5, y = 5.5},
+	angle = 1.8
+}
+
+#25 = mage::prefab::instance {
+	steps = [@3],
+	position = {x = 13.5, y = 10.5}
+}
+
+#26 = mage::prefab::instance {
+	steps = [@3],
+	position = {x = 18.5, y = 10.5}
+}
+
+#27 = mage::prefab::instance {
+	steps = [@4],
+	position = {x = 16, y = 13.5}
+}
+
+#601 = mage::prefab::instance {
+	steps = [!"pfb/orb.prefab"],
+	position = {x = 16, y = 10}
+}
+
+#28 = mage::prefab::instance {
+	steps = [@1],
+	position = {x = 25.5, y = 8}
+}
+
+#29 = mage::prefab::instance {
+	steps = [@1],
+	position = {x = 20.5, y = 3}
+}
+
+#602 = mage::prefab::instance {
+	steps = [!"pfb/3orb.prefab"],
+	position = {x = 23, y = 5.5},
+	angle = 1.4
+}
+
+
+#30 = mage::prefab::instance {
+	steps = [@3],
+	position = {x = 28.5, y = 0.5}
+}
+
+#31 = mage::prefab::instance {
+	steps = [@2],
+	position = {x = 33.5, y = 3.5}
+}
+
+#32 = mage::prefab::instance {
+	steps = [@4],
+	position = {x = 31.5, y = -2}
+}
+
+#900 = mage::prefab::instance {
+	steps = [!"pfb/endzone.prefab"],
+	position = {x = 31, y = 0.5},
+	scale = {x = 0.8, y = 0.8}
+}
