@@ -41,11 +41,13 @@ namespace orber {
 
 		struct ldat {
 			math::vec2 start_pos;
+			double start_ang{};
 			double time_limit;
 			std::string level_name;
 
 			MAKE_POD_FRIEND_LOADER(ldat,
 				POD_FIELD(start_pos),
+				POD_OPT_FIELD(start_ang),
 				POD_FIELD(time_limit),
 				POD_FIELD(level_name)
 			);
@@ -69,7 +71,10 @@ namespace orber {
 		void on_orb_collected();
 
 		void complete_level() {
-			if (!objectives_satisfied()) return;
+			if (!objectives_satisfied()) {
+				pending_tried_to_complete = true;
+				return;
+			}
 			events.fire(level_completed_event{});
 		}
 
@@ -84,10 +89,15 @@ namespace orber {
 		bool objectives_satisfied() const {
 			return collected_orbs == orb_count;
 		}
+
+		bool tried_to_complete_early() {
+			return std::exchange(pending_tried_to_complete, false);
+		}
 	private:
 		int orb_count{};
 		int collected_orbs{};
 		int bonus_orb{};
+		bool pending_tried_to_complete = false;
 
 		mage::event::source<level_restarted_event, level_completed_event, orb_collected_event> events;
 	};
@@ -137,7 +147,7 @@ namespace orber {
 		int health{};
 
 		// Invulnerability timer
-		int will_be_vulnerable_at = 0;
+		double will_be_vulnerable_at = 0;
 		double time_elapsed{};
 	};
 
@@ -150,7 +160,7 @@ namespace orber {
 		void on(const player_died_event &e) override;
 	protected:
 		void loop() override;
-		bool wants_to_exit() override {return level_won;}
+		bool wants_to_exit() override {return level_won || level_exited;}
 	private:
 		void load_level();
 		void try_dbg_reload_level();
@@ -164,13 +174,14 @@ namespace orber {
 			StatePlaying, // Game is playing
 			StatePaused,  // Game is paused
 			StateDead,    // Game is showing "you died" screen
+			StateFinished,// Game is showing finished screen.
 
 			// debug states
 
 			StateLevelFailedToLoad // Game is showing an error message
 		} state = StatePlaying;
 
-		bool level_won = false;
+		bool level_won = false, level_exited = false;
 		const char * death_message = "";
 
 		std::string last_error_message;

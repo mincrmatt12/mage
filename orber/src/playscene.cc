@@ -13,9 +13,7 @@ namespace asset = mage::asset;
 namespace orber {
     level_data::level_data(const std::string& level_data_path, scene& parent) : game_system(parent) {
         try {
-            mage::data::serializer ldr;
-            auto blb = asset::asset_manager::default_instance().read(level_data_path);
-            from_value_t(data, asset::load_from_blob(blb), ldr);
+            data = *asset::asset_manager::default_instance().load<ldat>(level_data_path);
         }
         catch (std::runtime_error& e) {
             throw std::runtime_error("failed to load level data "s + e.what());
@@ -39,6 +37,7 @@ namespace orber {
         spawner.efs.push_back(player_prefab);
         spawner.name = "player";
         spawner.position = ldat.data.start_pos;
+        spawner.angle = ldat.data.start_ang;
 
         auto player = spawner.create_entity_tree();
         parent.spawn_tree(player);
@@ -46,7 +45,6 @@ namespace orber {
         player_camera = player_entity->lookup_component<mage::draw::local_camera>();
         player_motion = player_entity->lookup_component<mage::phys::simulated_motion>();
 
-        player_entity->position() = ldat.data.start_pos;
         player_entity->killed().register_handler(*this);
 
         health = 3;
@@ -68,7 +66,7 @@ namespace orber {
     void player_data::draw_player_view(mage::ui::UI &ui) {
         if (player_entity) {
             ui.fill_with_scene(last_known_camera = player_camera->get_transformed(), parent);
-            if (will_be_vulnerable_at > parent.ticks_since_start()) ui.highlight_outline(0xff, 0x33, 0x33);
+            if (will_be_vulnerable_at > parent.seconds_since_start()) ui.highlight_outline(0xff, 0x33, 0x33);
         }
         else {
             ui.fill_with_scene(last_known_camera, parent);
@@ -108,8 +106,8 @@ namespace orber {
 
     bool player_data::damage_player(int for_points, bool instakill) {
         // invulnerable
-        if (parent.ticks_since_start() <= will_be_vulnerable_at) return false;
-        will_be_vulnerable_at = parent.ticks_since_start() + 0.15 * mage::ui::global_environment_cfg.timebase->tick_hz();
+        if (parent.seconds_since_start() <= will_be_vulnerable_at) return false;
+        will_be_vulnerable_at = parent.seconds_since_start() + 0.15;
         if (instakill) {
             kill_the_player();
         }
@@ -182,6 +180,7 @@ namespace orber {
         ui.same_line(); ui.tab(20); ui.add_text("Health: ", pdat->player_health(), "/", 3); ui.tab(40); ui.add_text("Time left: ", (int)(ldat->data.time_limit - pdat->time_taken()));
         // DEBUG: show the position
         if (pdat->get_player()) ui.add_text("Player pos: ", pdat->get_player()->position().x, " ", pdat->get_player()->position().y);
+        ui.add_text("DT: ", global_environment_cfg.timebase->delta_t_seconds());
         ui.close();
 
         switch (state) {
@@ -190,10 +189,11 @@ namespace orber {
                     ui.open_centred(45, 5);
                     ui.hcenter();
                     ui.add_center_text("<paused>");
-                    ui.next_line();
-                    ui.hright(); ui.add_right_text("[wasd] moves [enter] unpauses");
+                    ui.hcenter();
+                    ui.add_center_text("[esc] exits [wasd] moves [enter] unpauses");
                     ui.close();
                     if (global_environment_cfg.input->key_state(K_RETURN).is == input_state::Pressed) state = StatePlaying;
+                    if (global_environment_cfg.input->key_state(mage::ui::K_ESCAPE).is == input_state::Pressed) level_exited = true;
                 }
                 break;
             case StateDead:
@@ -212,6 +212,33 @@ namespace orber {
                         state = StatePlaying;
                         ldat->reset_level_state(level_restarted_event::ReasonDeath);
                         pdat->spawn_new_player(false);
+                    }
+                    else if (global_environment_cfg.input->key_state(K_ESCAPE).is == input_state::Pressed) {
+                        level_exited = true;
+                    }
+                }
+                break;
+            case StateFinished:
+                {
+                    ui.open_centred(45, 8);
+                    ui.hcenter();
+                    ui.set_text_fg(0x77, 0x88, 0xff);
+                    ui.add_center_text("Level completed!");
+                    ui.set_text_fg(0xff, 0xff, 0xff);
+                    ui.next_line();
+                    ui.add_text("You took ", pdat->time_taken(), " seconds.");
+                    ui.next_line();
+                    ui.add_text("* press [r] to retry");
+                    ui.add_text("* press [enter] to advance");
+                    ui.close();
+
+                    if (global_environment_cfg.input->key_state(K_RETURN).is == input_state::Pressed) {
+                        level_won = true;
+                    }
+                    else if (global_environment_cfg.input->key_state(K_r).is == input_state::Pressed) {
+                        state = StatePlaying;
+                        ldat->reset_level_state();
+                        pdat->spawn_new_player(true);
                     }
                 }
                 break;
@@ -254,7 +281,7 @@ namespace orber {
     }
 
     void play_scene::on(const level_completed_event &e) {
-        level_won = true;
+        state = StateFinished;
     }
 
     void play_scene::on(const player_died_event &e) {
