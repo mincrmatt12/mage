@@ -21,12 +21,17 @@ namespace mage::phys {
         // Otherwise, get all colliders.
         auto our_collidables = get_parent_entity()->lookup_components<collide::collidable>();
 
+        auto dt = mage::ui::global_environment_cfg.timebase->delta_t_seconds();
+
         if (has_gravity) {
+            if (is_on_ground) {
+                accumulated_gravity = 0;
+            }
             // Check on-ground
             is_on_ground = false;
             if (accumulated_gravity.dot(params.gravity) > 0) {
                 for (const auto& oc : our_collidables) {
-                    for (const auto* tc : oc->get_intersecting_collidables(math::mat3::translate(params.gravity))) {
+                    for (const auto* tc : oc->get_intersecting_collidables(math::mat3::translate(params.gravity * dt * dt))) {
                         if (response->will_ignore(*oc, *tc)) continue;
                         is_on_ground = true;
                         break;
@@ -34,15 +39,12 @@ namespace mage::phys {
                 }
             }
 
-            if (is_on_ground) {
-                accumulated_gravity = 0;
-            }
-            else {
-                accumulated_gravity += params.gravity * mage::ui::global_environment_cfg.timebase->delta_t_seconds();
+            if (!is_on_ground) {
+                accumulated_gravity += params.gravity * dt;
             }
         }
 
-        auto effective_vel = effective_velocity() * mage::ui::global_environment_cfg.timebase->delta_t_seconds();
+        auto effective_vel = effective_velocity() * dt;
         
         // If velocity is zero, do nothing
         if (effective_vel.length() < math::small) return;
@@ -79,7 +81,6 @@ namespace mage::phys {
                             // against all their colliders...
                             for (auto tc : x->get_colliders()) {
                                 // that are on the same layer...
-                                if (oc.layer != tc.layer) continue;
                                 collision_record potential{
                                     .src = y,
                                     .tgt = x

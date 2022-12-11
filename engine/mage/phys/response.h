@@ -45,8 +45,8 @@ namespace mage::phys {
 			return std::make_shared<die_response>();
 		}
 
-		response_type respond(collide::collidable &moving_object, collide::collidable &hit_object, math::vec2 &eph_vel_vec, math::vec2 &cont_vel_vec, const math::vec2 &normal, bool) override {
-			moving_object.get_parent_entity()->kill();
+		response_type respond(collide::collidable &moving_object, collide::collidable &hit_object, math::vec2 &eph_vel_vec, math::vec2 &cont_vel_vec, const math::vec2 &normal, bool id) override {
+			if (id) moving_object.get_parent_entity()->kill();
 			return response_type::Ignore;
 		}
 	};

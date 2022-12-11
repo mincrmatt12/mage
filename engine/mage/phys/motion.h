@@ -44,6 +44,10 @@ namespace mage::phys {
 			accumulated_gravity += jump;
 		}
 
+		void reset_gravity() {
+			accumulated_gravity = 0;
+		}
+
 	protected:
 		math::vec2 accumulated_gravity{};
 		bool is_on_ground = false;

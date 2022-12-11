@@ -32,6 +32,10 @@ namespace mage::entity {
 			return ticks;
 		}
 
+		double seconds_since_start() {
+			return rtime;
+		}
+
 		auto get_entities() const {
 			return util::subrange(entities.begin(), entities.end());
 		}
@@ -58,9 +62,16 @@ namespace mage::entity {
 		// If this returns true, run() will return.
 		virtual bool wants_to_exit() {return false;}
 
+		virtual void on_child_exited() {}
+
 		// If set to false, entities will not be ticked. Tick events (global ones) are still generated,
 		// but for the most part the game will be paused.
 		bool ticking_entities = true;
+
+		void start_child_scene(const std::shared_ptr<scene> &chld) {
+			if (child_scene) throw std::runtime_error("already running child");
+			child_scene = chld;
+		}
 
 	private:
 		std::map<std::type_index, std::unique_ptr<game_system>> systems;
@@ -70,5 +81,8 @@ namespace mage::entity {
 		event::source<evt::tick_event> events;
 
 		size_t ticks{};
+		double rtime{};
+
+		std::shared_ptr<scene> child_scene{};
 	};
 }

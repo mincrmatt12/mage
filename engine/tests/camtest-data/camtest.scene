@@ -70,7 +70,9 @@
 	]
 }
 
-#42 = mage::draw::despawn_if_offscreen 120
+#42 = mage::draw::despawn_if_offscreen {
+	timeout = 120
+}
 
 #14 = mage::prefab::instance {
 	steps = [@3],
