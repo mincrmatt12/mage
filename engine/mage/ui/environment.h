@@ -4,6 +4,7 @@
 #include "mage/event/source.h"
 #include "kcode.h"
 #include "is.h"
+#include "mage/ui/mcode.h"
 
 namespace mage::ui {
 
@@ -25,6 +26,11 @@ namespace mage::ui {
 
 		virtual bool supports_key_held() { return false; }
 		virtual bool wants_to_exit() { return false; }
+
+		virtual bool supports_mouse() { return false; }
+
+		virtual math::vec2 mouse_pos() { return {}; }
+		virtual input_state mouse_button(m_button button) { return input_state::Unpressed; }
 	};
 
 	struct timebase_backend {
@@ -35,9 +41,6 @@ namespace mage::ui {
 
 		// Request the current tickrate
 		virtual double tick_hz() {return 20;}
-
-		// Request a new tickrate
-		virtual bool request_tick_hz(double target) {return false;}
 
 		// Compute the current effective tick per second (or <zero if not supported)
 		virtual double delta_t_seconds() {return 1/tick_hz();}

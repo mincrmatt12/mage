@@ -25,7 +25,10 @@ namespace mage::ui {
 	}
 
 	void UI::fill_with_scene(const draw::camera &cam, entity::scene &sc) {
-		draw::draw_scene(top().current_canvas(), cam, sc);
+		last_known_scene_transform = draw::draw_scene(top().current_canvas(), cam, sc);
+	}
+	void UI::fill_with_scene_framed(const draw::camera &cam, entity::scene &sc) {
+		last_known_scene_transform = draw::draw_scene(top().current_canvas(), cam, sc, true);
 	}
 
 	void UI::print_text(const std::string_view text) {

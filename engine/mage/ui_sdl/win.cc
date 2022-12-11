@@ -2,6 +2,7 @@
 #include "SDL_surface.h"
 
 #include <SDL.h>
+#include <iostream>
 
 namespace mage::ui {
     k_key sdl_to_mage(SDL_Keycode kc) {
@@ -161,6 +162,7 @@ namespace mage::ui {
         for (size_t y = 0; y < canvas->height; ++y) {
             for (size_t x = 0; x < canvas->width; ++x) {
                 auto chr = canvas->at(x, y);
+                if (chr.c == ' ' && chr.br == 0 && chr.bg == 0 && chr.bb == 0) continue;
                 auto tgtpos = charsz;
                 tgtpos.x = x * charsz.w;
                 tgtpos.y = y * charsz.h;
@@ -183,11 +185,13 @@ namespace mage::ui {
     void window_backend::loop() {
         SDL_UpdateWindowSurface(window.get());
 
-        // Reset all released keys to unpressed
+        // Evolve input states
         for (auto &[_, v] : keystates) {
-            if (v.is == input_state::Released) v.is = input_state::Unpressed;
-            if (v.is == input_state::Pressed) v.is = input_state::Held;
+            v.is = evolve(v.is);
         }
+        m_left = evolve(m_left);
+        m_mid = evolve(m_mid);
+        m_right = evolve(m_right);
         keyqueue.clear();
 
         SDL_Event e;
@@ -212,6 +216,23 @@ namespace mage::ui {
                         keystates[kc] = evt;
                     }
                     break;
+                case SDL_MOUSEMOTION:
+                    {
+                        m_mouse_pos = {(double)e.motion.x, (double)e.motion.y};
+                        m_mouse_pos /= {(double)fnt->get_glyph_size().w, (double)fnt->get_glyph_size().h};
+                    }
+                    break;
+                case SDL_MOUSEBUTTONUP:
+                case SDL_MOUSEBUTTONDOWN:
+                    {
+                        auto is = e.type == SDL_MOUSEBUTTONUP ? input_state::Released : input_state::Pressed;
+                        switch (e.button.button) {
+                            case SDL_BUTTON_LEFT: m_left = is;
+                            case SDL_BUTTON_MIDDLE: m_mid = is;
+                            case SDL_BUTTON_RIGHT: m_right = is;
+                            default: break;
+                        }
+                    }
                 default:
                     break;
             }
@@ -221,10 +242,11 @@ namespace mage::ui {
             sdl_ticker = SDL_GetTicks();
         }
         else {
-            auto elapsed = sdl_ticker - std::exchange(sdl_ticker, SDL_GetTicks());
-            delta_t_last = std::max(elapsed / 1000., 1 / tick_hz());
-            if (elapsed > (1000 / tick_hz())) return;
-            SDL_Delay((1000 / tick_hz()) - elapsed);
+            auto prior = std::exchange(sdl_ticker, SDL_GetTicks());
+            auto elapsed = sdl_ticker - prior;
+            delta_t_last = elapsed / 1000.;
+            if (elapsed < (1000 / tick_hz()))
+                SDL_Delay((1000 / tick_hz()) - elapsed);
         }
     }
 

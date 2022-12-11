@@ -22,6 +22,7 @@ namespace mage::ui {
 		virtual draw::canvas& current_canvas() = 0;
 
 		cursor curs{{}, {}, *this};
+
 	protected:
 		pane_record(pane_record& parent) : parent_canvas(parent.current_canvas()) {};
 		pane_record(draw::canvas& parent) : parent_canvas(parent) {};
@@ -78,9 +79,9 @@ namespace mage::ui {
 	};
 
 	struct floating_record : pane_record {
-		floating_record(pane_record& parent, int x, int y, int w, int h) :
+		floating_record(pane_record& parent, int x, int y, int w, int h, bool fill=true) :
 			pane_record(parent) {
-			parent.current_canvas().subcanvas(x, y, w, h)->fill(draw::character{' '});
+			if (fill) parent.current_canvas().subcanvas(x, y, w, h)->fill(draw::character{' '});
 			draw::draw_frame(parent.current_canvas(), x, y, w, h);
 			buf = parent.current_canvas().subcanvas(x + 1, y + 1, w - 2, h - 2);
 		}
@@ -95,6 +96,7 @@ namespace mage::ui {
 	class UI {
 		// Stack of UI panels.
 		std::stack<std::unique_ptr<pane_record>> panes{};
+		math::mat3 last_known_scene_transform{};
 
 		pane_record& top() {
 			return *panes.top();
@@ -138,6 +140,10 @@ namespace mage::ui {
 			push<floating_record>(top(), x, y, w, h);
 		}
 
+		void open_frame(int x, int y, int w, int h) {
+			push<floating_record>(top(), x, y, w, h, false);
+		}
+
 		void open_centred(int w, int h) {
 			auto wh = math::ivec2(w, h);
 			auto tl = get_pane_size() / 2 - wh / 2;
@@ -157,6 +163,7 @@ namespace mage::ui {
 		}
 
 		void fill_with_scene(const draw::camera& cam, entity::scene& sc);
+		void fill_with_scene_framed(const draw::camera& cam, entity::scene& sc);
 
 		// Print without newline
 		void print_text(const std::string_view text);
@@ -179,6 +186,10 @@ namespace mage::ui {
 			return text.size();
 		}
 
+		math::vec2 viewport_to_world(math::vec2 viewport) {
+			return last_known_scene_transform * viewport;
+		}
+
 		void next_line();
 		void same_line();
 
@@ -191,13 +202,13 @@ namespace mage::ui {
 
 		template<typename ...Args>
 		void add_center_text(const Args& ...args) {
-			cursor().pos.x -= formatted_size(args...) / 2;
+			cursor().pos.x -= (formatted_size(args) + ...) / 2;
 			add_text(args...);
 		}
 
 		template<typename ...Args>
 		void add_right_text(const Args& ...args) {
-			cursor().pos.x -= formatted_size(args...);
+			cursor().pos.x -= (formatted_size(args) + ...);
 			add_text(args...);
 		}
 
