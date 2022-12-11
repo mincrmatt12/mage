@@ -10,24 +10,18 @@ namespace mage::event {
     };
 
     subscription event_queue::enregister(const token_pair &source, const token_pair &handler, void *handler_address) {
-        source_handler_lists[source].emplace_front(handler, handler_address);
-        auto handler_record = source_handler_lists[source].begin();
-        handler_source_lists[handler].emplace_front(source);
-        auto source_record = handler_source_lists[handler].begin();
-
-        handler_record->handler_reg_pos = source_record;
-        source_record->source_reg_pos = handler_record;
+        source_handler_lists[source].insert({handler, handler_address});
+        handler_source_lists[handler].insert(source.first);
 
         return {
-            *handler_record,
-            *source_record
+            handler, source
         };
     }
 
     void event_queue::free_handler(const token_pair& t) {
         if (!has_sources(t)) return;
         for (auto& record : handler_source_lists[t]) {
-            source_handler_lists[record.source_id].erase(record.source_reg_pos);
+            source_handler_lists[{record, t.second}].erase(t);
         }
         handler_source_lists.erase(t);
     }
@@ -35,7 +29,7 @@ namespace mage::event {
     void event_queue::free_source(const token_pair& t) {
         if (!has_handlers(t)) return;
         for (auto& record : source_handler_lists[t]) {
-            handler_source_lists[record.handler_id].erase(record.handler_reg_pos);
+            handler_source_lists[record.handler_id].erase(record.handler_id.first);
             cleanup_handler(record.handler_id);
         }
         source_handler_lists.erase(t);
@@ -45,7 +39,7 @@ namespace mage::event {
         auto entries = handler_source_lists.equal_range(any_ti{token});
         for (auto it = entries.first; it != entries.second; ++it) {
             for (auto& record : it->second) {
-                source_handler_lists[record.source_id].erase(record.source_reg_pos);
+                source_handler_lists[{record, it->first.second}].erase(token_pair{token, it->first.second});
             }
         }
         handler_source_lists.erase(entries.first, entries.second);
@@ -55,7 +49,7 @@ namespace mage::event {
         auto entries = source_handler_lists.equal_range(any_ti{token});
         for (auto it = entries.first; it != entries.second; ++it) {
             for (auto& record : it->second) {
-                handler_source_lists[record.handler_id].erase(record.handler_reg_pos);
+                handler_source_lists[record.handler_id].erase(token);
                 cleanup_handler(record.handler_id);
             }
         }
@@ -63,10 +57,10 @@ namespace mage::event {
     }
 
     void event_queue::unregister(const subscription &subscription_record) {
-        if (!source_handler_lists.contains(subscription_record.source.source_id) || !handler_source_lists.contains(subscription_record.handler.handler_id)) return;
-        source_handler_lists[subscription_record.source.source_id].erase(subscription_record.source.source_reg_pos);
-        handler_source_lists[subscription_record.handler.handler_id].erase(subscription_record.handler.handler_reg_pos);
-        cleanup_handler(subscription_record.handler.handler_id);
+        if (!source_handler_lists.contains(subscription_record.source) || !handler_source_lists.contains(subscription_record.handler)) return;
+        source_handler_lists[subscription_record.source].erase(subscription_record.handler);
+        handler_source_lists[subscription_record.handler].erase(subscription_record.source.first);
+        cleanup_handler(subscription_record.handler);
     }
 
     void event_queue::cleanup_handler(const token_pair &id) {

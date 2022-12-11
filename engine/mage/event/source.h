@@ -44,7 +44,7 @@ namespace mage::event {
 			std::shared_ptr<handler_base> lock; // We use this slightly unorthodox variable declaration location to avoid deallocating the handler while we still have an iterator to
 												// it.
 			for (auto& rec : global_event_queue.get_handlers_for(tp)) {
-				lock = global_event_queue.lock_handler( rec.handler_id.first);
+				lock = global_event_queue.lock_handler(rec.handler_id.first);
 				static_cast<handler<Event> *>(rec.handler_address) ->on(e);
 			}
 		}
@@ -86,21 +86,10 @@ namespace mage::event {
 		void unregister_handler(handler<Event>& handler) {
 			if (!src) return;
 			subscription rec = {
-				{handler.get_token_pair(), static_cast<void *>(&handler)},
+				handler.get_token_pair(),
 				{{src->event_source_token(), typeid(Event)}}
 			};
-
-			if (global_event_queue.has_sources(rec.handler.handler_id)) {
-				// Find us in the handler's subscription list (assuming that it'll probably be smaller)
-				for (auto& src : global_event_queue.get_sources_for(rec.handler.handler_id)) {
-					if (src.source_id == rec.source.source_id) {
-						rec.source.source_reg_pos = src.source_reg_pos;
-						rec.handler.handler_reg_pos = rec.source.source_reg_pos->handler_reg_pos;
-						global_event_queue.unregister(rec);
-						return;
-					}
-				}
-			}
+			global_event_queue.unregister(rec);
 
 			throw std::invalid_argument("unregistered handler");
 		}
