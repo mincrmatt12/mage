@@ -13,8 +13,8 @@
 #5 = mage::draw::local_camera {
 	view_transform = [1, 0, 0, 0, 1, 0, 0, 0, 1],
 	clipping = {
-		pos = {x = -7, y = -7},
-		siz = {x = 14, y = 14}
+		pos = {x = -9, y = -7},
+		siz = {x = 18, y = 14}
 	}
 }
 

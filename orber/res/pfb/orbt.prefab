@@ -48,7 +48,7 @@
 
 #2 = mage::entity::entity {
 	position = {x = 0, y = 0},
-	angle = 0.57,
+	angle = 0.785,
 	components = [@13, @14]
 }
 
