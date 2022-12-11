@@ -22,7 +22,7 @@ namespace bouncer {
         camera.clipping = data.camera_view_box;
     }
 
-    player_data::player_data(const std::string& player_prefab_path, const level_data& level_dat, scene& parent) : game_system(parent), ldat(level_dat) {
+    player_data::player_data(const level_data& level_dat, scene& parent) : game_system(parent), ldat(level_dat) {
         player_prefab = asset::asset_manager::default_instance().load<mage::prefab::entity_factory>(player_prefab_path);
         parent.entity_removed().register_handler(*this);
 
@@ -78,7 +78,7 @@ namespace bouncer {
         std::string level_defs = level_path + "/level.info"s;
         ldat = &attach_system<level_data>(level_defs, *this);
         // Load the player prefab + spawn player
-        pdat = &attach_system<player_data>("pfb/player.prefab", *ldat, *this);
+        pdat = &attach_system<player_data>(*ldat, *this);
         // Setup the physics params
         auto& ppms = attach_system<mage::phys::physics_params>(*this);
         ppms.gravity = math::vec2(0, 12);
@@ -129,7 +129,7 @@ namespace bouncer {
         auto raw_disp = (clicked_world_pos - pdat.get_player()->world_position());
         auto disp = raw_disp.normalize();
             
-        new_ball->position() = pdat.get_player()->world_position() + disp * 2;
+        new_ball->position() = pdat.get_player()->world_position() + disp * 1.8;
         new_ball->lookup_component<mage::phys::simulated_motion>()->velocity = disp * 9;
         parent.spawn_tree(new_ball);
 
@@ -207,7 +207,7 @@ namespace bouncer {
                 break;
             case StateFailed:
                 {
-                    ui.open_centred(45, 5);
+                    ui.open_centred(45, 8);
                     ui.hcenter();
                     ui.set_text_fg(0xff, 0x77, 0x77);
                     ui.add_center_text("Level failed!");

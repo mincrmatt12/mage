@@ -75,7 +75,9 @@ namespace bouncer {
 	struct player_data : game_system,
 		mage::event::handler<evt::killed_event>  // For keeping track of when the player dies
 	{
-		player_data(const std::string& player_prefab_path, const level_data& level_dat, scene& parent);
+		constexpr static inline auto player_prefab_path = "pfb/player.prefab";
+
+		player_data(const level_data& level_dat, scene& parent);
 
 		void spawn_new_player();
 		// Handles keyboard events to move the player around.

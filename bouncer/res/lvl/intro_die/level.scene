@@ -12,7 +12,7 @@
 #4 = mage::prefab::box {
 	content = {c = '#'},
 	c_depth = 2,
-	size = {x = 1, y = 9}
+	size = {x = 1, y = 7}
 }
 
 #5 = mage::prefab::instance {
@@ -23,7 +23,7 @@
 
 #6 = mage::prefab::instance {
 	steps = [@4],
-	position = {x = 9.5, y = 16}
+	position = {x = 9.5, y = 15}
 }
 
 #7 = mage::prefab::box {
@@ -64,4 +64,10 @@
 	steps = [!"pfb/endzone.prefab"],
 	position = {x = 2, y = 15},
 	scale = {x = 2.5, y = 1}
+}
+
+#500 = mage::prefab::instance {
+	steps = [!"pfb/dplate.prefab"],
+	position = {x = 9.5, y = 19.5},
+	scale = {x = 1, y = 2}
 }
