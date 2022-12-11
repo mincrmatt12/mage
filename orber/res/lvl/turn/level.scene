@@ -1,0 +1,128 @@
+#1 = mage::prefab::box {
+	size = {x = 1, y = 25},
+	content = {
+		c = '#'
+	},
+	r_height = 2
+}
+
+#2 = mage::prefab::box {
+	size = {x = 25, y = 1},
+	content = {
+		c = '#'
+	},
+	r_height = 2
+}
+
+#10 = mage::prefab::box {
+	size = {x = 1, y = 20},
+	content = {
+		c = '#'
+	},
+	r_height = 2
+}
+
+#3 = mage::prefab::instance {
+	steps = [@2],
+	position = {x = 0, y = -12.5}
+}
+
+#4 = mage::prefab::instance {
+	steps = [@2],
+	position = {x = 0, y = 12.5}
+}
+
+#5 = mage::prefab::instance {
+	steps = [@1],
+	position = {x = -12.5, y = 0}
+}
+
+#6 = mage::prefab::instance {
+	steps = [@1],
+	position = {x = 12.5, y = 0}
+}
+
+#20 = mage::prefab::instance {
+	steps = [@10],
+	position = {x = 8, y = 2}
+}
+
+#30 = mage::prefab::instance {
+	steps = [!"pfb/spike.prefab"],
+	position = {x = 8, y = -8}
+}
+
+#21 = mage::prefab::instance {
+	steps = [@10],
+	position = {x = 4, y = -2}
+}
+
+#31 = mage::prefab::instance {
+	steps = [!"pfb/spike.prefab"],
+	position = {x = 4, y = 8}
+}
+
+#22 = mage::prefab::instance {
+	steps = [@10],
+	position = {x = 0, y = 2}
+}
+
+#32 = mage::prefab::instance {
+	steps = [!"pfb/spike.prefab"],
+	position = {x = 0, y = -8}
+}
+
+#42 = mage::prefab::instance {
+	steps = [!"pfb/spike.prefab"],
+	position = {x = 2.75, y = -11.25},
+	scale = {x = 1.5, y = 1.5}
+}
+
+#43 = mage::prefab::instance {
+	steps = [!"pfb/spike.prefab"],
+	position = {x = 5.25, y = -11.25},
+	scale = {x = 1.5, y = 1.5}
+}
+
+#44 = mage::prefab::instance {
+	steps = [!"pfb/spike.prefab"],
+	position = {x = 11.25, y = -11.25},
+	scale = {x = 1.5, y = 1.5}
+}
+
+#45 = mage::prefab::instance {
+	steps = [!"pfb/spike.prefab"],
+	position = {x = 6.75, y = 11.25},
+	scale = {x = 1.5, y = 1.5}
+}
+
+#46 = mage::prefab::instance {
+	steps = [!"pfb/spike.prefab"],
+	position = {x = 1.25, y = 11.25},
+	scale = {x = 1.5, y = 1.5}
+}
+
+#50 = mage::prefab::instance {
+	steps = [!"pfb/endzone.prefab"],
+	position = {x = -9.5, y = 9.5}
+}
+
+#60 = mage::prefab::instance {
+	steps = [!"pfb/sqorb.prefab"],
+	position = {x = -8, y = -8}
+}
+
+#61 = mage::prefab::instance {
+	steps = [!"pfb/3orb.prefab"],
+	position = {x = 2, y = 0}
+}
+
+#62 = mage::prefab::instance {
+	steps = [!"pfb/3orb.prefab"],
+	position = {x = 6, y = 0}
+}
+
+#63 = mage::prefab::instance {
+	steps = [!"pfb/3orb.prefab"],
+	position = {x = 10, y = 0}
+}

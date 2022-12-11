@@ -1,0 +1,26 @@
+#1 = mage::prefab::box {
+	size = {x = 0.6, y = 0.6},
+	content = {
+		c = 'x',
+		r = 255,
+		g = 100,
+		b = 100
+	},
+	r_height = 10
+}
+
+#300 = orber::fired_bullet {
+	type = "InfiniteBounce",
+	hazard = {},
+	initial_velocity = {x = 0, y = 16},
+	persistent = true
+}
+
+#2 = mage::prefab::instance {
+	steps = [@1, @300],
+	angle = 0.758
+}
+
+#3 = mage::prefab::root_marker {
+	from_prefab = @2
+}

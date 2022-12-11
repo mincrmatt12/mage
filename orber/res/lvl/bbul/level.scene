@@ -1,0 +1,119 @@
+#1 = mage::prefab::box {
+	size = {x = 29, y = 1},
+	content = {
+		c = '#'
+	},
+	r_height = 2
+}
+
+#2 = mage::prefab::box {
+	size = {x = 1, y = 21},
+	content = {
+		c = '#'
+	},
+	r_height = 2
+}
+
+#10 = mage::prefab::instance {
+	steps = [@1],
+	position = {x = 14.5, y = 0}
+}
+#11 = mage::prefab::instance {
+	steps = [@1],
+	position = {x = 14.5, y = 20}
+}
+#12 = mage::prefab::instance {
+	steps = [@2],
+	position = {x = 0, y = 10}
+}
+#13 = mage::prefab::instance {
+	steps = [@2],
+	position = {x = 29, y = 10}
+}
+
+#40 = mage::prefab::instance {
+	steps = [!"pfb/endzone.prefab"],
+	position = {x = 25, y = 4},
+	scale = {x = 1.1, y = 1.1}
+}
+
+
+#41 = mage::prefab::instance {
+	steps = [!"pfb/endzone.prefab"],
+	position = {x = 25, y = 16},
+	scale = {x = 1.1, y = 1.1}
+}
+
+#42 = mage::prefab::instance {
+	steps = [!"pfb/endzone.prefab"],
+	position = {x = 25, y = 10},
+	scale = {x = 1.1, y = 1.1}
+}
+
+#300 = orber::respawner !"pfb/rotatedbull.prefab"
+#301 = orber::respawner !"pfb/rotatedbull.prefab"
+#302 = orber::respawner !"pfb/rotatedbull.prefab"
+#303 = orber::respawner !"pfb/rotatedbull.prefab"
+#304 = orber::respawner !"pfb/rotatedbull.prefab"
+#305 = orber::respawner !"pfb/rotatedbull.prefab"
+#306 = orber::respawner !"pfb/rotatedbull.prefab"
+#307 = orber::respawner !"pfb/rotatedbull.prefab"
+#308 = orber::respawner !"pfb/rotatedbull.prefab"
+
+#401 = mage::entity::entity {
+	components = [@300],
+	position = {x = 5, y = 5}
+}
+
+
+#403 = mage::entity::entity {
+	components = [@302],
+	position = {x = 8, y = 9}
+}
+
+
+#405 = mage::entity::entity {
+	components = [@304],
+	position = {x = 11, y = 14}
+}
+
+
+#407 = mage::entity::entity {
+	components = [@306],
+	position = {x = 14, y = 8}
+}
+
+#409 = mage::entity::entity {
+	components = [@308],
+	position = {x = 17, y = 12}
+}
+
+#500 = mage::prefab::instance {
+	steps = [!"pfb/orb.prefab"],
+	position = {x = 10, y = 10}
+}
+
+#501 = mage::prefab::instance {
+	steps = [!"pfb/orb.prefab"],
+	position = {x = 19, y = 8}
+}
+
+#502 = mage::prefab::instance {
+	steps = [!"pfb/orb.prefab"],
+	position = {x = 15, y = 3}
+}
+
+#503 = mage::prefab::instance {
+	steps = [!"pfb/orb.prefab"],
+	position = {x = 13, y = 12}
+}
+
+#504 = mage::prefab::instance {
+	steps = [!"pfb/orb.prefab"],
+	position = {x = 19, y = 16}
+}
+
+#505 = mage::prefab::instance {
+	steps = [!"pfb/3orb.prefab"],
+	position = {x = 2, y = 16}
+}

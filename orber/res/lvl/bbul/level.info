@@ -1,0 +1,9 @@
+{
+	level_name = "Bouncing Death",
+	start_pos = {
+		x = 2.5,
+		y = 3.5
+	},
+	start_ang = 3.14159,
+	time_limit = 35
+}

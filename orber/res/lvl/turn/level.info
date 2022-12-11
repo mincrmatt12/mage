@@ -1,0 +1,8 @@
+{
+	level_name = "A Lack of Turning Radius",
+	start_pos = {
+		x = 10, y = 10
+	},
+	start_ang = -0.758,
+	time_limit = 30
+}
