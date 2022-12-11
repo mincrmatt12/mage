@@ -14,13 +14,13 @@ namespace mage::collide {
             if (inflated_box.inside(origin_pos)) {
                 travelled = 0; // already inside, ignore length
 
-                auto mins = {std::abs(origin_pos.x - inflated_box.min().x),
-                             std::abs(origin_pos.x - inflated_box.max().x),
-                             std::abs(origin_pos.y - inflated_box.min().y),
-                             std::abs(origin_pos.y - inflated_box.max().y)};
+                double mins[4] = {std::abs(origin_pos.x - inflated_box.min().x),
+                                  std::abs(origin_pos.x - inflated_box.max().x),
+                                  std::abs(origin_pos.y - inflated_box.min().y),
+                                  std::abs(origin_pos.y - inflated_box.max().y)};
                 
-                auto which = std::min_element(mins.begin(), mins.end());
-                switch (std::distance(mins.begin(), which)) {
+                auto which = std::min_element(mins, mins + 4);
+                switch (which - mins) {
                     case 0:
                         hit_normal = {-1, 0};
                         break;
@@ -36,7 +36,7 @@ namespace mage::collide {
                     default:
                         break;
                 }
-                if (hit_normal.dot(offset) < 0) return true;
+                return hit_normal.dot(offset) < 0;
             }
 
             // Work out where ray intersects the inflated_box starting from origin_pos
