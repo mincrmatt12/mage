@@ -4,6 +4,7 @@
 
 namespace mage::collide {
     bool collider::scan(const collider& target, const math::vec2& offset, double& travelled, math::vec2& hit_normal) const {
+        if (!overlaps_layer(target)) return false;
         if (kind == CollisionBox && target.kind == CollisionBox) {
             auto inflated_box = math::aabb(target.box);
             inflated_box.inflate(box.siz / 2);
@@ -77,7 +78,7 @@ namespace mage::collide {
     }
 
     bool collider::overlaps(const collider &target) const {
-        if (target.layer != layer) return false;
+        if (!overlaps_layer(target)) return false;
         if (kind == CollisionBox && target.kind == CollisionBox) {
             return box.overlaps(target.box);
         }
