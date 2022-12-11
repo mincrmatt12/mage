@@ -37,4 +37,22 @@ namespace mage::asset {
 			return std::static_pointer_cast<const Requesting>(sz.single_loaded<Loading>());
 		}
 	};
+
+	template<typename T>
+	using single_deserializer = basic_single_deserializer<T, T>;
+
+	template<typename Requesting, typename Loading>
+	struct basic_raw_deserializer : asset_provider<Requesting> {
+	protected:
+		std::shared_ptr<const Requesting> do_load_from(blob& from) override {
+			data::serializer sz;
+			auto dsz = load_from_blob(from);
+			std::shared_ptr<Loading> ldg = std::make_shared<Loading>();
+			from_value_t(*ldg, dsz, sz);
+			return std::static_pointer_cast<const Requesting>(ldg);
+		}
+	};
+
+	template<typename T>
+	using raw_deserializer = basic_raw_deserializer<T, T>;
 }
