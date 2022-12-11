@@ -12,7 +12,7 @@ namespace mage::draw {
     }
 
     void despawn_if_offscreen::on(const event::empty_event& e) {
-        remaining = timeout;
+        remaining = params.timeout;
     }
 
     void despawn_if_offscreen::on(const entity::evt::new_component_event& nce) {
@@ -20,10 +20,15 @@ namespace mage::draw {
     }
 
     void despawn_if_offscreen::tick() {
-        if (remaining == -2) remaining = timeout;
+        if (remaining == -2) remaining = params.timeout;
         --remaining;
 
-        if (remaining < 0) get_parent_entity()->kill();
+        if (remaining < 0) {
+            auto target = get_parent_entity();
+            int i = params.entire_tree;
+            while (i-- && target->get_parent()) target = target->get_parent();
+            target->kill();
+        }
     }
 
     auto offscreen_serz = data::register_serializable<despawn_if_offscreen, entity::component, entity::behaviour>("mage::draw::despawn_if_offscreen");
