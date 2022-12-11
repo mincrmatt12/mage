@@ -20,14 +20,14 @@ namespace mage::event {
 	};
 
 	template<typename Event, typename Func>
-	auto make_free_handler(Func&& f) {
+	[[nodiscard]] auto make_free_handler(Func&& f) {
 		auto res = std::make_shared<function_wrapper_handler<Event>>(std::forward<Func>(f));
 		global_event_queue.reference_free_handler(std::static_pointer_cast<handler_base>(res));
 		return res;
 	}
 	
 	template<typename Event, typename Func>
-	auto make_one_time_handler(Func&& f) {
+	[[nodiscard]] auto make_one_time_handler(Func&& f) {
 		struct one_time_wrapper_handler : function_wrapper_handler<Event> {
 			using function_wrapper_handler<Event>::function_wrapper_handler;
 
