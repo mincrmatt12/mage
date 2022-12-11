@@ -1,0 +1,235 @@
+---
+geometry: margin=0.5in
+title: MAGE Design Report
+subtitle: CS246E Final Project
+author: Matthew Mirvish
+---
+
+# Introduction
+
+My submission for the final project is the "MAGE"^[the Matthew ASCII Game Engine; because if I've poured a week or two of effort into it it's getting my name slapped on it], an entity-component-system based
+game engine aimed at creating games with ascii-style graphics. I have created two different games using it; one is called "orber", a top-down collectathon where the player must collect all orbs in each level
+while avoiding various hazards. The other is "bouncer" in which the player can only move by gravity or by clicking to launch projectiles which teleport the player wherever they hit the level -- the objective
+is simply to reach the end of the level.
+
+# Overview
+
+MAGE is structured as a collection of interdependent submodules, each one in its own subdirectory under `engine/mage`. Each one provides either core functionality (such as the basic entity/component types) or "optional"
+functionality that the programmer may wish to use (rendering, collision, physics, canned entities/prefabs, etc.) The `ui_*` modules are special and make up the two backends that MAGE supports: `ncurses` and `SDL2`,
+with `SDL2` being preferred for its more flexible input events. The engine also provides a few built-in test programs as well as various "tool" executables which are used during game compilation for things like
+generating fonts for the SDL backend, converting human-readable game assets into an optimized binary format, or packaging game assets directly into a C++ source file for inclusion in a binary.
+
+Each game is in its own directory with its own private `Makefile` (the root one submitted to Marmoset just recursively calls the two game Makefiles and copies the result to a prominent location), a `src` tree for
+game code and a `res` tree for game assets (textures, levels, prefabs). During game compilation (see Build Infrastructure) the `res` tree is either packaged into the binary (and at the very least a path to
+it is defined as a preprocessor macro) to allow the binary to be as self-contained as possible.
+
+# Design
+
+I have extended the requirements with quite a lot of extra features, and it became rather difficult to properly separate them from the description of the entire engine. As a result, I've opted to just explain
+everything in one big design section, but with subheadings for the different subsystems.
+
+## Core Engine
+
+The MAGE engine is based on a version of the entity-component-system engine design paradigm. All scenes in the engine are comprised of a tree of "entities" (a concrete final class) where the actual functionality is provided
+by a collection of abstract "component" objects -- the only data all entities hold on their own is a local transform (position/rotation/scale), their parent/children entities and their scene.
+Components on their own still don't do very much: their only useful entry point is a hook called when attached to an entity, where they can do things like
+register event handlers (see Event System). The real utility of the component system is how they can be accessed by other code. Each entity keeps track of the derived types (via `typeid`) of all its attached
+components in a multimap and provides fast access to them through a `lookup_component(s)<>` method, as well as events for things like "spawned into scene"; "killed"; "component added" and "ticked".
+
+In addition to keeping track of its position/orientation in the world, each entity is also responsible for keeping track of its bounding box. This box is computed as the sum of all the bounding boxes
+returned from attached components (each of which may or may not have an associated bounding box). This enables game/engine code to query scenes for "all entities within this box", which is used for things
+like drawing to the screen ("get all entities potentially visible on screen") or physics ("find all entities that I could possibly collide with during this tick of motion").
+
+This core functionality is provided by the `entity` submodule. In addition to providing the `entity`, `component` and `scene` classes, it also provides a `game_system` abstract class. These systems act
+as the third part of the entity-component-system paradigm and are akin to components but attach to the entire scene. They have many uses: global parameters for a scene (like level names/objectives), global
+state for a scene (references/controllers for player entities) or just any other functionality that makes sense to expose outside of a specific `scene` class.
+
+While `entity` _is_ a concrete class, `scene` is not, and games must provide a common `loop` routine that the engine calls on every tick. In order to accommodate the myriad ways in which a game programmer
+could want to setup their game's appearance/input, MAGE opts to not provide an object-based framework for defining screen layout/control schemes and instead provides the most generic abstraction of functionality
+possible: a virtual method. 
+
+Finally, `entity` also provides a few miscellaneous helpers, including both a `behaviour` subclass of `component` which consolidates the common pattern of running a function on every entity tick (as well as providing a
+common mechanism for enabling/disabling those functions) as well as a `has_bounding_box` interface to simplify collecting bounding box information from things other than components (for example it provides a static
+`aggregate` method that computed the union of an iterator pair of things implementing `has_bounding_box`).
+
+## Rendering Pipeline
+
+Scene rendering is provided by the `draw` submodule. The rendering pipeline is made up of a number of pieces: 
+
+- declarations of canvases of characters (`canvas`; an abstract interface to allow for efficient representations of subcanvases), z-buffers (for implementing height) and actual character types (with attributes for colouring)
+- component types for declaring appearance (`renderer`, which has a collection of `renderables` which do the actual rendering) 
+- behaviours for handling despawn-if-offscreen and animated appearance
+- different representations of textures (for use in bitmap-like graphics)
+- a type for declaring the camera position/orientation as well as a component for attaching one in the local coordinate space of a given entity (used for "player following" cameras)
+
+Instead of providing a polymorphic `renderable` component, MAGE instead provides a single `renderer` component which holds the actual abstract `renderable` subclasses. This is a common pattern in MAGE for one reason:
+there's no good way to handle dynamic type lookup with `typeid`. While the engine could provide a "get all components implementing this interface" via `dynamic_cast`, that approach is unacceptably slow and so instead
+the engine indexes components by their _most-derived_ type, thus polymorphic components are emulated via a proxy like `renderer`.
+
+Each `renderable` has a bounding box (via `entity::has_bounding_box`) and contains a virtual method to draw itself to a given `render_target`, a type which wraps a `canvas` and z-buffer with transforms to and from
+canvas space / local entity space. It also provides a helper template method called `draw_texture_mapped` which allows `renderables` to provide a target box and "shader" routine (converting 0-1 normalized coordinates
+inside that box to characters) instead of manually checking which parts of the provided canvas need to be drawn to. Separately, the base `renderable` class has a `enabled` member for making a specific renderable
+invisible as well as a `height` member for setting the visual height of the object (which is separate from the collision system).
+
+The rendering pipeline is designed to be called into by an `entity::scene` subclass' `loop` method. After deciding on a location to the draw the scene, the game programmer simply calls `mage::draw::draw_scene` with
+the target canvas, a camera and the scene. Alternatively, they can use the `UI` wrapper (see UI System). Whichever way the game enters `draw_scene`, it will enumerate all entities within the camera's clipping box,
+filter for those which have `renderer` components, collect all the `renderables` contained in them, transform their bounding box into screen space and finally give them a render target with the subregion of the screen
+they're expected to draw to.
+
+There are a few built-in `renderable` types: `fill_renderable`, which generalizes the "single character/filled rectangle" appearance (although a specific `point_renderable` may be preferable if the game
+programmer wants _exactly_ one character to be drawn, regardless of camera scale) and `texture_renderable` which generalizes the "bitmapped" appearance with an alpha-mapped texture scaled to fill a target
+box. The flexibility of the system makes it possible for game programmers to define their own appearances and have them drawn into the scene as normal should they desire.
+
+Finally, a few other helper behaviours are provided. One supports the "despawn if offscreen" policy and removes its parent entity (or some parent thereof) if it isn't rendered for a certain duration. This is
+_not_ the default in MAGE as most level objects need to stay onscreen indefinitely, whereas only a few types (like bullets) actually need cleanup. It is implemented by a simple countdown which resets when
+a "rendered" event is fired from any `renderer` detected on the parent entity. The other helper provided is the `animator` behaviour, which cyclically toggles the `enabled` member of a collection of `renderers` to
+emulate a changing appearance.
+
+## UI System
+
+In addition to the scene-oriented rendering system, MAGE also provides a higher level `ui` library. It has two responsibilities, the first being abstracting the underlying input/screen/timekeeping backend from the game programmer.
+This abstraction is provided as a number of abstract base classes stored by pointer in a global "environment configuration" object
+which other parts of the engine can access. There a few, divided by responsibility: one handles creating a `draw::canvas` for the physical screen and presenting it to the user (`screen_backend::begin_frame` and `screen_backend::end_frame`);
+one handles getting keyboard/mouse input and exposing that to the game programmer (`input_backend`) and one keeps track of and regulates the tick. I use separate objects so that the different parts of a backend can
+be further swapped out (although right now none of them actually take advantage of this), for example the SDL backend could further specialize its renderer with a hardware-accelerated OpenGL version without rewriting
+the input handling code.
+
+In contrast to the rest of the engine, these abstractions aren't particularly event driven. Instead of subscribing to a "key pressed" event, you instead query the global `input_backend` by asking
+"what is the state of the 'q'" key, which personally I prefer as it means you don't have to plumb event objects throughout game logic (that being said, there's still a per-frame "keys pressed" list that can be accessed
+in case the game wanted to do "type in something" style input where querying would be silly). 
+
+The second part of UI library is provides a useful abstraction for composing the visual appearance of a game through the somewhat monolithic `UI` class. It implements a stack-based immediate-mode drawing system, where
+the game programmer can descend into/out of subparts of the screen. For example, the screen could be divided vertically by
+
+```c++
+UI& ui;
+ui.open_hsplit(10);
+// draw left part
+ui.fill_with_scene_framed(camera, *this);
+ui.next_split();
+ui.add_text("Sidebar text");
+ui.add_text("Line ", 3, " text");
+ui.close();
+```
+
+however a variety of "panes" are provided, from vertical/horizontal splits to floating subwindows. Internally, the state of the UI object is maintained by a stack of `pane_record` subobjects, each of which
+provides a subcanvas and cursor, and draws ornaments (borders/frames) in its constructor -- the UI interface then just manipulates whatever is at the top of the stack.
+
+I went this route (instead of making some retained mode system where you declare the entire layout once and update it) for one big reason: simplicity, both in implementation and in use. Layout is defined
+as function composition instead of class creation, which makes it far easier to quickly setup UIs. While the implementation in MAGE doesn't provide any sort of library-assisted cross-frame UI-persistence, it
+could be relatively easily added (by tracking the state of the panel stack to create IDs, then putting objects in a map based on that ID -- this is what the hugely popular ImGui library does, for example).
+
+## Event System
+
+MAGE includes an efficient and versatile implementation of the observer pattern in its `event` library. Events (which are of completely arbitrary type) can be generated by instances of `event::source<events...>`
+and can be subscribed to by subclasses of `event::handler<event>`. There is also the `event::subscribable<event>` type, which wraps an optional `source` in a copyable type useful for providing interfaces
+in classes, as it hides the `fire()` method of `source`. The source/handler types don't directly manage subscriptions, rather they simply store an ID which is looked up in a global event queue object. The advantage
+of this approach is that the `source` objects themselves can be extremely small (only 8 bytes) and only allocate any additionally memory when something subscribes to them. Similarly, `event::handler` virtually
+inherits from a `handler_base` which is what stores a single ID. 
+
+The subscribed-to/subscribed-from records are stored as linked lists with cross-references to each other so that when a source/handler gets destructed its handlers/sources can be efficiently notified to avoid
+dangling references. This also enables O(1) unsubscribing if an event handler keeps a hold of the `event::subscription` token. The global event queue also enables "free floating" event handlers, which are held
+by shared pointer in the event queue so long as they're subscribed to something. The event library provides a helper `event::function_wrapper_handler` to wrap a `std::function` into a `event::handler`, as well
+as routines for using the "free floating" event handler mechanism with that type in APIs like `make_free_handler()` and `make_one_time_handler()`.
+
+## Physics/Collision System
+
+Collisions and collision-aware motion is implemented by the `collide` and `phys` libraries respectively. `collide` is similar in style to `draw`, in that it provides a `collidable` component which
+holds a set of `collider` objects which represent the actual collision of an object. Unlike `draw` and `renderable`, though, `collider` is _not_ an abstract class. The reason is the dreaded double-dispatch
+problem: a `collider` must be aware of how to check for collision with any other kind of `collider`. While the visitor pattern could work for this, it seemed much cleaner to just use a tagged-union like
+approach -- and a visitor pattern still wouldn't let clients add new collision shapes. The actual shape of a collider is meant to be opaque to clients anyways (which should just use the `overlaps`/`scan` methods), 
+so the requirement to `switch` on a "kind" field should be private to the `collider` class, further justifying the lack of a visitor.
+
+`collidable` on its own doesn't do very much: it lets you check what other `collidables` are intersecting with it (possibly offset by some transform), and that's about it. This is enough for basic grid-based motion,
+if a game wants to go that route, however the `phys` library provides a much more robust velocity-based motion behaviour called `simulated_motion`. It exposes a public velocity member and at every tick its parent entity will be moved by
+that velocity. If the entity runs into another `collidable`, the `response` member is queried for what to do. `response` points to a `collision_response` object which has a public method to determine how
+to respond to a collision: whether or not the collision should be ignored, what the remaining component of velocity should be redirected to and whether or not a new velocity should be assigned to the object. It's
+also allowed to cause side-effects of its own, which can be used to spawn/kill entities when collisions occur.
+
+The idea of "movements" and "movement specs" are realized in MAGE by manipulating instances of `simulated_motion`. Entities that wish to move in a constant direction can just set `velocity` once at construction
+and let `simulated_motion` do the rest of the movement; entities that want to do more interesting things can use other `behaviours` to update `velocity` as they see fit. Player-controlled entities are the
+game programmer's responsibility -- the games I've created have a `entity::game_system` responsible for updating the velocity based on input from the `ui` library. MAGE doesn't provide any builtins for
+player-controlled entities as each game will likely want its own different control scheme.
+
+One special case of motion is built-in to `simulated_motion` though, and that is gravity. If using `simulated_motion`, the scene _must_ have a `physics_params` system attached to it which stores the global physics parameters,
+which is just the gravitational acceleration vector. If a `simulated_motion` has gravity enabled, it is accumulated separately to the main `velocity` and can be manipulated via `reset_gravity` and `add_gravity_impulse` (which
+does jumping, for example).
+
+## Data Handling
+
+One of the big tasks that most games have to tackle at some point is data loading and saving. In a lot of games, this comes about as level loading, but can also be things like progress save files. MAGE tries to
+help the game programmer by providing a robust data serialization library in the `data` library. It's made up of three layers: the `value_t` layer which is a basic key-value structure (implemented as an
+extended `std::variant`, so you get the benefit of visitor pattern access with the ability to do tagged-union style queries), the ADL layer which implements saving/loading of types known at compile time, and
+the object layer, which handles serialization of arbitrary polymorphic types with cross-references. 
+
+The `value_t` layer is mostly uninteresting, although it does contain two parsers/serializers: one for a JSON-ish plain-text format and one for a binary format. The engine comes with a tool to convert between the two. The
+ADL layer, as its name suggests, is implemented with ADL: any type that wants to be convertible to/from the `value_t` layer should expose a `from_value_t` and `to_value_t` function, as well as a default constructor.
+
+The definition of the `from_value_t` and `to_value_t` functions is simplified by the `MAKE_*_LOADER` macros:
+
+```c++
+struct my_awesome_type {
+   int thing;
+   std::vector<double> stuff;
+   std::string other = "hi";
+
+   MAKE_POD_FRIEND_LOADER(my_awesome_type,
+      POD_FIELD(thing),
+      POD_FIELD(stuff),
+      POD_OPT_FIELD(other)
+   );
+};
+```
+
+Similar macros exist for enums, as well as a version that works outside of a class definition (but obviously not as a friend function).
+
+The more interesting layer is the object layer. Any object which wishes to be dynamically creatable via the object layer should declare a public type called `params_t` which is directly convertible via ADL (and which
+inherits from `params_base`), as well as a static function `create_from_params` that can convert from that parameter object into a new shared pointer to the actual object. If the type supports serialization as well
+as serialization, it can provide a member `serialize_to_params` that constructs a unique pointer to the parameter object. Finally, in a source file, a global object of type `register_serializable<object, base1, base...>` is created
+with the name of the object as a parameter.
+
+The object layer enables data of the form 
+
+```
+#5 = mage::phys::bounce_response {}
+
+#10 = mage::phys::simulated_motion {
+   response = @5
+}
+
+#1 = mage::entity::entity {
+   position = {x = 4, y = 6},
+   components = [@10]
+}
+```
+
+to be directly loaded into a `serializer` instance, from which queries can be made like "find the single instance deriving from `component`" or "aggregate all instances deriving `entity`". Similarly, in code
+a serializer can be passed arbitrary objects via `add_object` and the result serialized out to a `value_t`.
+
+Cross references are handled by the `data::shared_ref` or `data::unique_ref` objects (which are themselves directly convertible by ADL), 
+which can be used as `serializer.resolve_reference(ref)` to get a `shared_ptr`. Unique references _are_ supported, but only insofar as verifying 
+only one deserialized object refers to it -- it still returns a `shared_ref` for implementation reasons.
+
+Internally, the `register_serializable` template creates a subclass of `schema_base` which it then puts into a global registry. The `schema_base` sort of acts as a type-erased factory for both the parameter objects
+and the real objects, as well as a source of "is base of" information and type-erased dynamic_cast. 
+
+`serializer` objects also support "external references", which are like the `@5` syntax for internal references but query a `external_resolver` for the object instead of directly creating it through the schema registry.
+`serializer` will only let you load const pointers through external references, which allows implementations to cache returned values. The main implementer of `external_resolver` is the asset management system, described
+next.
+
+## Asset Management
+
+To support the `data` library, MAGE also includes an `asset` library which acts as a wrapper around `data` with functionality for searching for content either on disk or packaged into the binary during compilation.
+
+<description todo>
+
+## Build Infrastructure
+
+The engine itself has a makefile, `engine/engine.mk` which is designed to be `include`-d by
+a game to build the engine. There is also a `engine/game.mk` which can be included instead of `engine.mk` to automatically setup the entire game and engine build & link process.
+
+# Differences from Plan
+
+# Final Question
+
+# Conclusion

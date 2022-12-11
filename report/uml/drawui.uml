@@ -1,0 +1,224 @@
+@startuml
+
+set namespaceSeparator ::
+skinparam style strictuml
+skinparam groupInheritance 2
+skinparam classAttributeIconSize 0
+
+title namespace mage::{draw, ui}
+
+class draw::camera {
+   +view_transform: math::mat3
+   +clipping: math::aabb
+
+   +world_clip_box(): math::aabb
+   +render_scene(draw::canvas& target, entity::scene&)
+}
+
+class draw::character {
+   +c: char
+   +r: uint8_t
+   +g: uint8_t
+   +b: uint8_t
+   +attr: uint16_t
+   +height: int16_t
+}
+
+abstract class draw::canvas {
+   +width: const size_t
+   +height: const size_t
+
+   +contains(ssize_t, ssize_t): bool
+   +{abstract} at(size_t, size_t) : draw::character& = 0
+
+   +size(): size_t
+
+   +subcanvas(size_t x, size_t y, size_t w, size_t h) : unique_ptr<draw::canvas>
+   +blit(const draw::canvas&);
+   +fill(draw::character)
+
+   +clone() : unique_ptr<draw::canvas>
+
+   #{abstract} do_subcanvas(size_t, size_t, size_t, size_t) : unique_ptr<draw::canvas> 
+   #{abstract} do_blit(const draw::canvas&)
+   #{abstract} do_fill(draw::character)
+}
+
+
+draw::canvas <|-- draw::basic_subcanvas
+draw::canvas <|-- draw::memory_backed_canvas 
+draw::canvas <|-- draw::memory_backed_subcanvas 
+draw::canvas *- draw::character : "width*height"
+
+entity::component <|-- draw::renderer 
+
+class draw::renderer {
+   +add_renderable(shared_ptr<draw::renderable>&&)
+   +remove_renderable(const draw::renderable*)
+
+   +get_bounding_box() : math::aabb
+   +has_bounding_box() : bool
+
+   +rendered() : event::subscribable<event::empty_event>
+}
+
+class draw::render_target {
+   +texture: draw::canvas&
+   +texture_map : math::mat3
+   +view_map : math::mat3
+}
+
+draw::render_target o-- draw::canvas : "1"
+
+draw::renderer *-- draw::renderable : "1..*"
+
+enum draw::rounding_mode {
+   PreserveSize
+   PreservePosition
+}
+
+abstract class draw::renderable {
+   +{abstract} draw(draw::render_target&) = 0
+   +{abstract} get_bounding_box() : const math::aabb& = 0
+   +{abstract} get_rounding_mode() : draw::rounding_mode
+
+   +enabled: bool
+   +z_pos: int16_t
+}
+
+draw::renderable <|-- draw::fill_renderable
+draw::renderable <|-- draw::texture_renderable
+
+class draw::fill_renderable {
+   +box: math::aabb
+   +content: draw::character
+
+   +{abstract} draw(draw::render_target&)
+   +{abstract} get_bounding_box(): const math::aabb&
+}
+
+class draw::texture_renderable {
+   +box: math::aabb
+   +content: unique_ptr<const draw::canvas>
+
+   +{abstract} draw(draw::render_target&)
+   +{abstract} get_bounding_box(): const math::aabb&
+}
+
+entity::behaviour <|-- draw::despawn_if_offscreen
+
+class draw::despawn_if_offscreen {
+   +timeout: const unsigned = 10;
+
+   #{abstract} tick()
+   #{abstract} on_attach()
+
+   +{abstract} on(const event::empty_event&)
+}
+
+"event::handler" <|-- draw::despawn_if_offscreen : "handler<event::empty_event>"
+
+class ui::environment_cfg {
+   +screen: ui::screen_backend *
+   +input: ui::input_backend *
+   +timebase: ui::timebase_backend *
+
+   +{static} global_environment_config(): ui::environment_cfg&
+}
+
+ui::environment_cfg o-- ui::screen_backend : "1"
+ui::environment_cfg o-- ui::input_backend : "1"
+ui::environment_cfg o-- ui::timebase_backend : "1"
+
+abstract class ui::screen_backend {
+   +{abstract} begin_frame(): draw::canvas& = 0
+   +{abstract} end_frame()
+}
+
+abstract class ui::timebase_backend {
+   +{abstract} loop() = 0;
+}
+
+enum ui::input_state {
+   Pressed,
+   Released,
+   Held,
+   Unpressed
+
+   +operator bool()
+}
+
+abstract class ui::input_backend {
+   +{abstract} key_state(int keycode): ui::input_state = 0
+   +{abstract} mouse_button_state(int mousebutton): ui::input_state = 0
+   +{abstract} mouse_pos(): math::vec2 = 0
+}
+
+ui::screen_backend <|-- ui::ncurses_backend
+ui::input_backend <|-- ui::ncurses_backend
+ui::timebase_backend <|-- ui::ncurses_backend
+
+class ui::ncurses_backend {
+   -active_canvas: unique_ptr<ui::terminal_canvas>
+   -last_keystates: ui::input_state[]
+   -last_mousestates: ui::input_state[]
+   -last_mousepos: math::vec2
+
+   +{abstract} begin_frame(): draw::canvas&
+   +{abstract} end_frame()
+
+   +{abstract} loop() = 0
+
+   +{abstract} key_state(int keycode): ui::input_state
+   +{abstract} mouse_button_state(int mousebutton): ui::input_state
+   +{abstract} mouse_pos(): math::vec2
+}
+
+draw::memory_backed_canvas <|-- ui::terminal_canvas 
+
+class ui::terminal_canvas {
+   +sync_with_curses()
+}
+
+class ui::UI {
+   -UI()
+   +UI(const UI&) = delete;
+   +UI(UI&&) = default;
+   --panel stack--
+
+   +open_vsplit(size_t height, bool from_bottom=true)
+   +open_hsplit(size_t width, bool from_right=true)
+   +next_split()
+   +close_split()
+
+   +open_window(size_t x, size_t y, size_t w, size_t h)
+   +close_window()
+   -- camera-based drawing--
+
+   +fill_with_scene(const draw::camera&, entity::scene&)
+   -- text line-based drawing--
+
+   +add_text<Args...>(Args&& ...formattables)
+   +add_text_centred<Args...>(Args&& ...formattables)
+   +add_text_rightaligned<Args...>(Args&& ...formattables)
+   +same_line()
+
+   -- text attributes --
+   +text_r(): uint8_t&
+   +text_g(): uint8_t&
+   +text_b(): uint8_t&
+   +text_attr(): uint32_t&
+
+   -- manual text positioning--
+
+   +set_cursor(math::ivec2)
+   +get_cursor(): math::ivec2
+
+   +get_panel_size(): math::ivec2
+
+   +{static} UI begin_entire_frame()
+   +{static} UI begin_subframe(draw::canvas& frame)
+}
+
+ui::ncurses_backend *- ui::terminal_canvas : "0/1"
+@enduml
