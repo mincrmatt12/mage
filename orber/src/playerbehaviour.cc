@@ -18,7 +18,7 @@ namespace orber {
                 }
             }
         }
-        return base->respond(moving_object, hit_object, eph_vel_vec, cont_vel_vec, normal);
+        return base->respond(moving_object, hit_object, eph_vel_vec, cont_vel_vec, normal, id);
     }
 
     void hazard::on_hit() {
