@@ -5,5 +5,5 @@
 		y = 0
 	},
 	start_ang = 3.14159,
-	time_limit = 500
+	time_limit = 50
 }
