@@ -11,6 +11,7 @@ namespace mage::draw {
 		math::aabb clipping;        // Clipping box in _view_ space.
 
 		bool adjust_to_viewport = true;
+		bool preserve_both = true;
 		bool preserve_width = true; // If false, we preserve height instead.
 
 		const math::aabb world_clip_box() const {
@@ -22,6 +23,7 @@ namespace mage::draw {
 			POD_FIELD(clipping),
 
 			POD_OPT_FIELD(adjust_to_viewport),
+			POD_OPT_FIELD(preserve_both),
 			POD_OPT_FIELD(preserve_width)
 		);
 	};

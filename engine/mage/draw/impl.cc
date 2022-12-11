@@ -6,13 +6,23 @@
 #include <iostream>
 
 namespace mage::draw {
-    void draw_scene(canvas &target, const camera &in_camera, entity::scene &scene) {
+    math::mat3 draw_scene(canvas &target, const camera &in_camera, entity::scene &scene, bool framed) {
         auto camera = in_camera;
 
         // Scale the camera clipping box (if requested) so that the aspect ratio is preserved. If this is not performed, the clipping box is assumed
         // to be the same aspect ratio as the viewport (which will look very weird if incorrectly set)
         if (camera.adjust_to_viewport) {
             double real_aspectratio = ((double)target.width / (double)target.height) * ui::global_environment_cfg.screen->estimate_aspect_ratio();
+            if (camera.preserve_both) {
+                double target_height = (1 / real_aspectratio) * camera.clipping.siz.x;
+                double target_width = real_aspectratio * camera.clipping.siz.y;
+                if (target_width < camera.clipping.siz.x && !camera.preserve_width) {
+                    camera.preserve_width = true;
+                }
+                else if (target_height < camera.clipping.siz.y && camera.preserve_width) {
+                    camera.preserve_width = false;
+                }
+            }
             if (camera.preserve_width) {
                 double target_height = (1 / real_aspectratio) * camera.clipping.siz.x;
                 auto delta = (target_height - camera.clipping.siz.y) / 2;
@@ -26,7 +36,13 @@ namespace mage::draw {
         }
 
         auto normalizing_transform = math::mat3::scale(math::vec2(target.width, target.height) / camera.clipping.siz) * math::mat3::translate(-camera.clipping.min());
-        auto screen_clipping_box = math::aabb({}, {(double)target.width, (double)target.height});
+        auto full_clipping_box = math::aabb({}, {(double)target.width, (double)target.height});
+        auto screen_clipping_box = framed ? normalizing_transform * in_camera.clipping : full_clipping_box;
+        if (framed) {
+            screen_clipping_box.siz.x = int(screen_clipping_box.siz.x);
+            screen_clipping_box.siz.y = int(screen_clipping_box.siz.y);
+            screen_clipping_box.clip(full_clipping_box);
+        }
 
         z_buffer height_buffer{target};
 
@@ -50,7 +66,7 @@ namespace mage::draw {
                     piece_bb = normalizing_transform * piece_bb;
                     piece_bb = piece_bb.clip(screen_clipping_box);
 
-                    size_t sx, sy, bx, by;
+                    int sx, sy, bx, by;
                     switch (piece->get_rounding_mode()) {
                         case renderable::rounding_mode::PreserveSize:
                             sx = std::round(piece_bb.siz.x);
@@ -65,11 +81,13 @@ namespace mage::draw {
                             sy = std::round(piece_bb.max().y) - by;
                             break;
                     }
-                    sx = std::min(sx, target.width - bx);
-                    sy = std::min(sy, target.height - by);
+                    bx = std::clamp<int>(bx, 0, target.width - 1);
+                    by = std::clamp<int>(by, 0, target.height - 1);
+                    sx = std::clamp<int>(sx, 0, target.width - bx);
+                    sy = std::clamp<int>(sy, 0, target.height - by);
                     if (sx == 0 || sy == 0) continue;
                     auto target_canvas = target.subcanvas(bx, by, sx, sy);
-                    z_buffer_proxy target_proxy{height_buffer, bx, by, *target_canvas, piece->height};
+                    z_buffer_proxy target_proxy{height_buffer, (size_t)bx, (size_t)by, *target_canvas, piece->height};
 
                     auto onscreen_min = math::vec2(bx, by);
 
@@ -89,5 +107,12 @@ namespace mage::draw {
                 }
             }
         }
+
+        if (framed) {
+            math::aabb new_clip_box = normalizing_transform * in_camera.clipping;
+            draw_frame(target, new_clip_box.pos.x, new_clip_box.pos.y, new_clip_box.siz.x, new_clip_box.siz.y);
+        }
+
+        return (normalizing_transform * camera.view_transform).inverse();
     }
 }
