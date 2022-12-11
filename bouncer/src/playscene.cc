@@ -257,6 +257,11 @@ namespace bouncer {
                     if (const auto &ks = global_environment_cfg.input->key_state(K_r); ks.shift() && ks.is == input_state::Pressed) {
                         try_dbg_reload_level();
                     }
+                    else if (global_environment_cfg.input->key_state(K_q).is == input_state::Pressed) {
+                        state = StatePlaying;
+                        ldat->reset_level_state();
+                        pdat->spawn_new_player();
+                    }
 
                     // Allow pausing
                     else if (global_environment_cfg.input->key_state(K_ESCAPE).is == input_state::Pressed) state = StatePaused;
