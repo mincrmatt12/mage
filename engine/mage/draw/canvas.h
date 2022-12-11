@@ -14,6 +14,8 @@ namespace mage::draw {
 		uint8_t br{};
 		uint8_t bg{};
 		uint8_t bb{};
+		bool m{true}; // Mask field: not used by the normal draw methods (other than blit)
+					  // but used by texture handling code.
 
 		MAKE_POD_FRIEND_LOADER(character,
 			POD_FIELD(c),
@@ -22,7 +24,8 @@ namespace mage::draw {
 			POD_OPT_FIELD(b),
 			POD_OPT_FIELD(br),
 			POD_OPT_FIELD(bg),
-			POD_OPT_FIELD(bb)
+			POD_OPT_FIELD(bb),
+			POD_OPT_FIELD(m)
 		);
 	};
 

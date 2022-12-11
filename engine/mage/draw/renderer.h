@@ -1,5 +1,6 @@
 #pragma once
 
+#include "mage/draw/texture.h"
 #include "mage/entity/entity.h"
 #include "mage/entity/volume.h"
 #include "target.h"
@@ -50,7 +51,7 @@ namespace mage::draw {
 	};
 
 	struct renderer : entity::component {
-		friend void draw_scene(canvas& target, const camera& camera, entity::scene& scene);
+		friend math::mat3 draw_scene(canvas& target, const camera& camera, entity::scene& scene, bool);
 
 		void add_renderable(std::shared_ptr<renderable>&& r);
 		void remove_renderable(const renderable *which);
@@ -112,9 +113,23 @@ namespace mage::draw {
 
 	struct texture_renderable : renderable {
 		math::aabb box;
-		memory_backed_canvas texture;
+		std::shared_ptr<const texture> texture;
 
-		texture_renderable(const math::aabb& box, const draw::canvas& canvas);
+		struct params_t : data::params_base {
+			math::aabb box;
+			data::shared_ref<const struct texture> tex;
+
+			renderable::base_params_t base{};
+
+			MAKE_POD_FRIEND_LOADER(params_t, POD_FIELD(box), POD_FIELD(tex), POD_OPT_FIELD(base));
+		};
+
+		texture_renderable(const math::aabb& box, const std::shared_ptr<const struct texture>& t) : box(box), texture(t) {};
+		static std::shared_ptr<texture_renderable> create_from_params(const params_t& pms, data::serializer &s) {
+			auto res = std::make_shared<texture_renderable>(pms.box, s.resolve_reference(pms.tex));
+			res->update_with_parms(pms.base);
+			return res;
+		}
 
 		void draw(render_target& into) override;
 		math::aabb get_bounding_box() const override {return box;}
