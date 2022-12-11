@@ -120,6 +120,8 @@ namespace mage::phys {
                         break;
                 }
 
+                if (!has_gravity) break;
+
                 new_vel = accumulated_gravity;
                 out_vel = 0;
 
