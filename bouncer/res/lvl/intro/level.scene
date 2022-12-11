@@ -1,0 +1,16 @@
+#1 = mage::prefab::box {
+	content = {c = '#'},
+	size = {x = 20, y = 1},
+	c_depth = 2
+}
+
+#2 = mage::prefab::instance {
+	steps = [@1],
+	position = {x = 10, y = 19}
+}
+
+#3 = mage::prefab::instance {
+	steps = [!"pfb/endzone.prefab"],
+	position = {x = 17, y = 17.75},
+	scale = {x = 3, y = 1.5}
+}

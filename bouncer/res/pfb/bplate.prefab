@@ -1,0 +1,23 @@
+#1 = mage::prefab::box {
+	size = {x = 1, y = 1},
+	content = {
+		c = '%',
+		b = 255,
+		r = 100,
+		g = 100
+	},
+	r_height = 3,
+	c_depth = 2,
+	support_scale = true
+}
+
+#2 = bouncer::ball_interaction_type "Bounce"
+
+#3 = mage::prefab::instance {
+	steps = [@1],
+	add = [@2]
+}
+
+#4 = mage::prefab::root_marker {
+	from_prefab = @3
+}

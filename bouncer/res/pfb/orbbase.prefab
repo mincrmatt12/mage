@@ -1,0 +1,45 @@
+#1 = mage::collide::collidable [
+	{
+		kind = "CollisionBox",
+		box = {
+		   pos = {x = -0.55, y = -0.75},
+		   siz = {x = 1.1, y = 1.5}
+		},
+		layer = 1
+	}
+]
+
+#2 = mage::prefab::box {
+	size = {x = 0.8, y = 0.8},
+	content = {c = 'o', b = 255, r = 100, g = 100},
+	solid = false,
+	r_height = 10
+}
+
+#9 = mage::draw::despawn_if_offscreen {
+	timeout = 20,
+	entire_tree = 1
+}
+
+#3 = mage::prefab::instance {
+	steps = [@2],
+	add = [@9],
+	angle = 0.785
+}
+
+#4 = mage::prefab::add_child_factory @3
+#5 = bouncer::tele_collision_response {}
+
+#6 = mage::phys::simulated_motion {
+	response = @5,
+	has_gravity = true
+}
+
+#10 = mage::prefab::instance {
+	steps = [@4],
+	add = [@1, @6]
+}
+
+#20 = mage::prefab::root_marker {
+	from_prefab = @10
+}

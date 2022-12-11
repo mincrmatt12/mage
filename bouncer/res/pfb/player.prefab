@@ -1,0 +1,39 @@
+#1 = mage::draw::texture_renderable {
+	box = {
+	   pos = {x = -0.5, y = -0.7},
+	   siz = {x = 1, y = 1.4}
+	},
+	tex = !"tex/player",
+	base = {
+		height = 5
+	}
+}
+
+#2 = mage::collide::collidable [
+	{
+		kind = "CollisionBox",
+		box = {
+		   pos = {x = -0.5, y = -0.7},
+		   siz = {x = 1, y = 1.4}
+		}
+	}
+]
+
+#3 = mage::draw::renderer {
+	pieces = [@1]
+}
+
+#7 = mage::phys::stop_response {}
+#6 = mage::phys::simulated_motion {
+	response = @7,
+	has_gravity = true
+}
+
+#10 = mage::entity::entity {
+	position = {x = 0, y = 0},
+	components = [@2, @3, @6]
+}
+
+#20 = mage::prefab::root_marker {
+	from_entity = @10
+}
