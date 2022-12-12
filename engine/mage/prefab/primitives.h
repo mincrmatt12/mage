@@ -19,6 +19,7 @@ namespace mage::prefab {
 			int16_t c_depth{1};
 
 			bool solid = true;
+			bool visible = true;
 			bool support_scale = false;
 
 			MAKE_POD_FRIEND_LOADER(params_t,
@@ -28,6 +29,7 @@ namespace mage::prefab {
 				POD_OPT_FIELD(c_height),
 				POD_OPT_FIELD(c_depth),
 				POD_OPT_FIELD(solid),
+				POD_OPT_FIELD(visible),
 				POD_OPT_FIELD(offset),
 				POD_OPT_FIELD(support_scale),
 				POD_OPT_FIELD(from_tex)

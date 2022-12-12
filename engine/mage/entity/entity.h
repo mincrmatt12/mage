@@ -191,8 +191,6 @@ namespace mage::entity {
 
 		math::aabb get_bounding_box() const override;
 
-		// TODO: make these reactive
-
 		const math::vec2& position() const {
 			return transform.position;
 		}
