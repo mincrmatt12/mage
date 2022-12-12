@@ -2,11 +2,9 @@
 
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 
 namespace mage::asset {
     blob asset_manager::read(const std::string &name) {
-        std::cout << "opening " << name << "\n";
         // First, try and find in any binary sources
         for (const auto& hv : hives) {
             if (const auto* tgt = hv(name)) {
@@ -50,8 +48,6 @@ namespace mage::asset {
         if (cache.contains({ert.key, desired_type})) return cache.at({ert.key, desired_type});
         auto blb = read(ert.key);
         if (providers.contains(desired_type)) {
-            // DEBUG
-            std::cout << "loading " << ert.key << "\n";
             try {
                 auto res = providers.at(desired_type)->load_from(blb);
                 cache[{ert.key, desired_type}] = res;
