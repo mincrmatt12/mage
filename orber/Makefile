@@ -1,4 +1,4 @@
-ENGINE_DIR = $(realpath ../engine)
+ENGINE_DIR ?= $(realpath ../engine)
 GAME_NAME := orber
 
 ifeq ($(RELEASE),1)

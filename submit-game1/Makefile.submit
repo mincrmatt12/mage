@@ -1,0 +1,5 @@
+DD2-game1.zip: 
+	rm -f DD2-game1.zip
+	fd -LHtf -E *.zip -E Makefile.submit . | zip --names-stdin DD2-game1.zip
+	
+.PHONY: DD2-game1.zip
