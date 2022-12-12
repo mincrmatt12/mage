@@ -1,8 +1,8 @@
 {
-	level_name = "Intro III: turrets",
+	level_name = "Intro II: turrets",
 	start_pos = {
 		x = 2.5,
 		y = 3.5
 	},
-	time_limit = 500
+	time_limit = 100
 }

@@ -1,8 +1,8 @@
 {
-	level_name = "Intro II: spikes",
+	level_name = "Squeeze",
 	start_pos = {
 		x = 3.5,
 		y = 3.5
 	},
-	time_limit = 500
+	time_limit = 100
 }
