@@ -37,11 +37,11 @@ CXXFLAGS += -I ${ENGINE_DIR}
 ENGINE_LIBS := $(addprefix $(ENGINE_BUILD_DIR)/libmage,$(ENGINE_MODULES:=.a))
 
 define ADD_MODULE_LIB
-$(ENGINE_BUILD_DIR)/libmage${1}.a: $$(filter $(ENGINE_BUILD_DIR)/${1}/%.o,$(ENGINE_OBJECTS))
+$(ENGINE_BUILD_DIR)/libmage${1}.a: $$(filter $(ENGINE_BUILD_DIR)/${1}/%.o,$(ENGINE_OBJECTS)) | $(ENGINE_BUILD_DIR)
 	echo "   AR" libmage${1}.a
 	$(AR) rcs $$@ $$^
 
-$$(filter $(ENGINE_BUILD_DIR)/${1}/%.o,$(ENGINE_OBJECTS)): $(ENGINE_BUILD_DIR)/%.o: $(ENGINE_SRC_DIR)/%.cc
+$$(filter $(ENGINE_BUILD_DIR)/${1}/%.o,$(ENGINE_OBJECTS)): $(ENGINE_BUILD_DIR)/%.o: $(ENGINE_SRC_DIR)/%.cc | $(ENGINE_BUILD_DIR)
 	echo "  CXX" mage/$$*.cc
 	$(CXX) $$(CXXFLAGS) $$(ENGINE_LIB_${1}_CXXFLAGS) -c -o $$@ $$<
 
@@ -58,10 +58,11 @@ ENGINE_LIB_ui_ncurses_CXXFLAGS += $(shell ncurses6-config --cflags)
 ENGINE_LIB_ui_sdl_LDFLAGS += $(shell pkg-config sdl2 --libs)
 ENGINE_LIB_ui_sdl_CXXFLAGS += $(shell pkg-config sdl2 --cflags)
 
-$(ENGINE_OBJECTS) $(ENGINE_LIBS): | $(ENGINE_BUILD_DIR)
+ENGINE_BUILD_SUBDIRS = $(addprefix $(ENGINE_BUILD_DIR)/,$(ENGINE_MODULES))
+$(ENGINE_BUILD_SUBDIRS): %: 
+	mkdir -p $@
 
-$(ENGINE_BUILD_DIR): $(ENGINE_DIR)/engine.mk
-	mkdir -p $(addprefix $(ENGINE_BUILD_DIR)/,$(ENGINE_MODULES))
+$(ENGINE_BUILD_DIR): $(ENGINE_BUILD_SUBDIRS)
 
 -include $(ENGINE_DEPS)
 
