@@ -13,7 +13,7 @@ endif
 ENGINE_DIR := $(realpath $(ENGINE_DIR))
 
 # Global compile flags
-LDFLAGS += -g $(OPTFLAGS)
+LDFLAGS += $(OPTFLAGS)
 #LDFLAGS += -fsanitize=address
 CXXFLAGS += -std=c++20 -MMD -Wall ${LDFLAGS}
 CXX := clang++
@@ -88,6 +88,7 @@ endef
 
 $(eval $(call ADD_ENGINE_TOOL,bin2text,data))
 $(eval $(call ADD_ENGINE_TOOL,fnt2src,))
+$(eval $(call ADD_ENGINE_TOOL,makehive,))
 ENGINE_TOOL_fnt2src_FLAGS += $(shell pkg-config freetype2 --libs --cflags)
 
 -include $(ENGINE_TOOL_DEPS)
