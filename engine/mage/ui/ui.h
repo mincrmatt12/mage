@@ -123,6 +123,15 @@ namespace mage::ui {
 		UI(UI&&) = default;
 		UI& operator=(const UI&) = delete;
 		UI& operator=(UI&&) = default;
+
+		bool require_size(int width, int height) {
+			if (get_pane_size().x < width || get_pane_size().y < height) {
+				add_text("window too small");
+				add_text("please make it larger");
+				return false;
+			}
+			return true;
+		}
 		
 		void open_vsplit(int height, bool from_bottom=true) {
 			push<vsplit_record>(top(), height, from_bottom);

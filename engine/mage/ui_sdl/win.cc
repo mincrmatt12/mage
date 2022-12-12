@@ -175,10 +175,10 @@ namespace mage::ui {
         }
     }
 
-    window_backend::window_backend(int dw, int dh, bitmap_font *fnt) : fnt(fnt) {
+    window_backend::window_backend(int dw, int dh, bitmap_font *fnt, const std::string& wt) : fnt(fnt) {
         if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS) < 0) throw std::runtime_error("sdl failed to init");
 
-        window.reset(SDL_CreateWindow("mage", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, dw, dh, SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE));
+        window.reset(SDL_CreateWindow(wt.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, dw, dh, SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE));
         fnt_tex = fnt->load_font_into_memory();
     }
 

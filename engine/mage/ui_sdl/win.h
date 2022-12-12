@@ -6,7 +6,7 @@
 
 namespace mage::ui {
 	struct window_backend : screen_backend, input_backend, timebase_backend {
-		window_backend(int desired_width, int desired_height, bitmap_font *fnt);
+		window_backend(int desired_width, int desired_height, bitmap_font *fnt, const std::string& window_title="mage");
 		~window_backend();
 
 		void loop() override;
