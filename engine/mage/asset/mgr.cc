@@ -6,8 +6,13 @@
 
 namespace mage::asset {
     blob asset_manager::read(const std::string &name) {
-        // First, try and find in any binary sources (TODO)
         std::cout << "opening " << name << "\n";
+        // First, try and find in any binary sources
+        for (const auto& hv : hives) {
+            if (const auto* tgt = hv(name)) {
+                return blob(tgt->ffmt, name, tgt->ptr, tgt->ptr + tgt->len);
+            }
+        }
 
         // Then, fall back to filesystem.
         for (const auto& fs_vector : search_paths) {
@@ -29,6 +34,10 @@ namespace mage::asset {
             .prefix = virtual_path,
             .format = fmt
         });
+    }
+
+    void asset_manager::add_hive(const packed_asset *(*find_asset)(const std::string &)) {
+        hives.push_back(find_asset);
     }
 
     void asset_manager::add_converter(std::unique_ptr<raw_asset_provider> &&rap) {

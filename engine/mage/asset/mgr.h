@@ -1,6 +1,7 @@
 #pragma once
 
 #include "mage/asset/cvt.h"
+#include "mage/asset/pack.h"
 #include "mage/data/external.h"
 #include <map>
 #include <typeindex>
@@ -16,6 +17,9 @@ namespace mage::asset {
 
 		// Add a filesystem source to the asset manager.
 		void add_search_path(const std::filesystem::path& full_path_with_trailing_slash, const std::string& virtual_path, blob::fmt fmt=blob::FmtPlainMAGE);
+
+		// Add a hive source to the asset manager -- function pointer that returns a pack::packed_asset *
+		void add_hive(const packed_asset * (*find_asset)(const std::string&));
 
 		template<typename Result>
 		std::shared_ptr<const Result> load(const std::string& name) {
@@ -40,6 +44,9 @@ namespace mage::asset {
 			std::string prefix;
 			blob::fmt format;
 		};
+
+		// Hive sources
+		std::vector<const packed_asset * (*)(const std::string&)> hives;
 
 		// Filesystem paths
 		std::vector<fs_record> search_paths;
