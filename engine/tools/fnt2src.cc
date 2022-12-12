@@ -133,6 +133,7 @@ int main(int argc, char ** argv) {
 
     {
         std::ofstream hdr{opts.stem + ".h"s};
+        if (!hdr) return 1;
         fill_in(hdr, TEMPLATE_H);
         hdr.flush();
         hdr.close();

@@ -71,7 +71,10 @@ int main(int argc, char ** argv) {
 	if (validate_only) return 0;
 
 	std::ofstream target;
-	if (output_to_file) target.open(output_filename);
+	if (output_to_file) {
+        target.open(output_filename);
+        if (!target) return 1;
+    }
 
 	if (read_text) {
 		write_to_stream(read_content, output_to_file ? target : std::cout);

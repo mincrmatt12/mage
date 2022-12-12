@@ -122,6 +122,7 @@ int main(int argc, char ** argv) {
     // Write header file
     if (argc == 2) {
         std::ofstream of{argv[1]};
+        if (!of) return 1;
         of << TEMPLATE_H;
         of.flush();
         of.close();
@@ -130,6 +131,7 @@ int main(int argc, char ** argv) {
     parse_arguments(argc, argv);
 
     std::ofstream of{result_path};
+    if (!of) return 1;
     of << TEMPLATE_CC_1;
 
     for (const auto& hv : options) {
