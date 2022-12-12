@@ -45,6 +45,7 @@ namespace mage::draw {
         }
 
         z_buffer height_buffer{target};
+        math::aabb new_clip_box = normalizing_transform * in_camera.clipping;
 
         for (auto* entity : scene.get_entities_in_box(camera.world_clip_box())) {
             if (entity->is_dead()) continue;
@@ -81,6 +82,12 @@ namespace mage::draw {
                             sy = std::round(piece_bb.max().y) - by;
                             break;
                     }
+                    if (framed) {
+                        bx = std::clamp<int>(bx, new_clip_box.min().x, new_clip_box.max().x - 2);
+                        by = std::clamp<int>(by, new_clip_box.min().y, new_clip_box.max().y - 2);
+                        sx = std::clamp<int>(sx, 0, (int)new_clip_box.max().x - 1 - bx);
+                        sy = std::clamp<int>(sy, 0, (int)new_clip_box.max().y - 1 - by);
+                    }
                     bx = std::clamp<int>(bx, 0, target.width - 1);
                     by = std::clamp<int>(by, 0, target.height - 1);
                     sx = std::clamp<int>(sx, 0, target.width - bx);
@@ -94,7 +101,6 @@ namespace mage::draw {
                     auto piece_screen_transform = (normalizing_transform * piece_transform).inverse() * math::mat3::translate(onscreen_min);
                     auto screen_piece_transform = math::mat3::translate(-onscreen_min) * normalizing_transform * piece_transform;
 
-                    // TODO: handle rounding modes
                     render_target tgt {
                         .texture = target_proxy,
                         .texture_map = piece_screen_transform,
@@ -109,7 +115,6 @@ namespace mage::draw {
         }
 
         if (framed) {
-            math::aabb new_clip_box = normalizing_transform * in_camera.clipping;
             draw_frame(target, new_clip_box.pos.x, new_clip_box.pos.y, new_clip_box.siz.x, new_clip_box.siz.y);
         }
 
