@@ -1,0 +1,44 @@
+#1 = mage::draw::texture_renderable {
+	box = {
+		pos = {x = -0.5, y = -0.5},
+		siz = {x = 1,  y = 1}
+	},
+	tex = !"tex/g_end_omni",
+	base = {
+		height = 3
+	}
+}
+
+;; renderer + animator
+
+#20 = mage::draw::renderer {
+	pieces = [@1]
+}
+
+;; level end trigger region
+
+#30 = mage::collide::trigger [
+	{
+		kind = "CollisionBox",
+		box = {
+			pos = {x = -0.5, y = -0.5},
+			siz = {x = 1,  y = 1}
+		},
+		honors_transform = true
+	}
+]
+
+#31 = bouncer::level_end_trigger {
+	detector = @30
+}
+
+;; the entity itself
+
+#40 = mage::entity::entity {
+	components = [@20, @30, @31],
+	position = {x = 0, y = 0}
+}
+
+#100 = mage::prefab::root_marker {
+	from_entity = @40
+}

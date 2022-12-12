@@ -1,6 +1,6 @@
 {
 	start_pos = {x = 2, y = 15},
-	level_name = "Tutorial III: bouncing",
+	level_name = "Bouncing Around",
 	par_moves = 1,
 	max_moves = 10,
 	camera_view_box = {

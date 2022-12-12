@@ -7,7 +7,7 @@
 	mask = false,
 	data = [
 		"   ",
-		"   ",
+		"...",
 		"\\=/"
 	],
 	palette = [

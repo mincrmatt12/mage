@@ -1,0 +1,27 @@
+#1 = mage::prefab::instance {
+	steps = [!"lvl/moving1/movingbar.prefab"],
+	position = {x = 3.5, y = 8}
+}
+
+#2 = mage::prefab::instance {
+	steps = [!"lvl/moving1/movingbar.prefab"],
+	position = {x = 8.5, y = 4}
+}
+
+#10 = mage::prefab::instance {
+	steps = [!"pfb/dplate.prefab"],
+	position = {x = 0, y = 6},
+	scale = {x = 1, y = 12}
+}
+
+#11 = mage::prefab::instance {
+	steps = [!"pfb/dplate.prefab"],
+	position = {x = 12, y = 6},
+	scale = {x = 1, y = 12}
+}
+
+#20 = mage::prefab::instance {
+	steps = [!"pfb/endzone_om.prefab"],
+	position = {x = 6, y = 2},
+	scale = {x = 1.5, y = 1.5}
+}

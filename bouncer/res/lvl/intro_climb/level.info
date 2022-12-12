@@ -1,6 +1,6 @@
 {
 	start_pos = {x = 2, y = 15},
-	level_name = "Tutorial II: climb",
+	level_name = "Back and Forth",
 	par_moves = 6,
 	max_moves = 20,
 	camera_view_box = {

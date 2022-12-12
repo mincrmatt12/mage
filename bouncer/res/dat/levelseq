@@ -2,5 +2,8 @@
 	"intro",
 	"intro_climb",
 	"intro_bounce",
-	"intro_die"
+	"intro_die",
+	"hill",
+	"cup",
+	"moving1"
 ]

@@ -1,0 +1,45 @@
+#1 = mage::prefab::box {
+	size = {x = 5, y = 2},
+	content = {c = '#'},
+	c_depth = 2
+}
+
+#2 = mage::prefab::instance {
+	steps = [@1],
+	position = {x = 6, y = 6.5}
+}
+
+#20 = mage::prefab::instance {
+	steps = [!"pfb/bplate.prefab"],
+	position = {x = 0, y = 8},
+	scale = {x = 1, y = 3}
+}
+
+#30 = mage::prefab::instance {
+	steps = [!"pfb/dplate.prefab"],
+	position = {x = 4, y = 5},
+	scale = {x = 1, y = 1.5}
+}
+
+#50 = mage::prefab::box {
+	size = {x = 1, y = 3},
+	content = {c = '#'},
+	c_depth = 2,
+}
+
+#60 = mage::prefab::instance {
+	steps = [@50],
+	position = {x = 8, y = 4}
+}
+
+#100 = mage::prefab::instance {
+	steps = [!"pfb/dplate.prefab"],
+	position = {x = 7.5, y = 4},
+	scale = {x = 0.5, y = 3}
+}
+
+#150 = mage::prefab::instance {
+	steps = [!"pfb/endzone.prefab"],
+	position = {x = 6, y = 5},
+	scale = {x = 3, y = 1}
+}

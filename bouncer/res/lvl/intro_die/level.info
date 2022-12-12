@@ -1,6 +1,6 @@
 {
 	start_pos = {x = 2, y = 18},
-	level_name = "Tutorial IV: hazards",
+	level_name = "Dangerous Ground",
 	par_moves = 5,
 	max_moves = 22,
 	camera_view_box = {
