@@ -152,7 +152,7 @@ namespace bouncer {
 		}
 	private:
 		player_data& pdat;
-		const level_data& ldat;
+		level_data& ldat;
 
 		int balls_used = 0;
 		bool m_last_spawn_failed = false;
@@ -172,7 +172,7 @@ namespace bouncer {
 		void on(const level_failed_event &e) override;
 	protected:
 		void loop() override;
-		bool wants_to_exit() override {return level_won;}
+		bool wants_to_exit() override {return level_won || level_exited;}
 	private:
 		void load_level();
 		void try_dbg_reload_level();
@@ -196,6 +196,7 @@ namespace bouncer {
 		} state = StatePlaying;
 
 		bool level_won = false;
+		bool level_exited = false;
 		const char * fail_message = "";
 
 		std::string last_error_message;

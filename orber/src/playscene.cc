@@ -152,6 +152,11 @@ namespace orber {
 
         UI ui{global_environment_cfg.screen->begin_frame()};
 
+        if (!ui.require_size(80, 25)) {
+            global_environment_cfg.screen->end_frame();
+            return;
+        }
+
         switch (state) {
             case StateLevelFailedToLoad:
                 ui.add_text("Level failed to load!");
@@ -189,6 +194,7 @@ namespace orber {
                     ui.open_centred(45, 5);
                     ui.hcenter();
                     ui.add_center_text("<paused>");
+                    ui.next_line();
                     ui.hcenter();
                     ui.add_center_text("[esc] exits [wasd] moves [enter] unpauses");
                     ui.close();

@@ -1,4 +1,5 @@
 #include "playscene.h"
+#include "mage/event/free.h"
 #include "mage/ui/kcode.h"
 #include <iostream>
 #include <mage/data/plain.h>
@@ -145,12 +146,23 @@ namespace bouncer {
 
         ++balls_used;
         allowed_to_spawn_at = parent.seconds_since_start() + 0.2;
+
+        // Add a handler to clean up the ball if the level restarts
+        auto weak_ball = new_ball->weak_from_this();
+        ldat.level_restarted().register_handler(*mage::event::make_one_time_handler<level_restarted_event>([weak_ball](auto){
+            if (auto a = weak_ball.lock()) a->kill();
+        }));
     }
 
     void play_scene::loop() {
         using namespace mage::ui;
 
         UI ui{global_environment_cfg.screen->begin_frame()};
+
+        if (!ui.require_size(80, 25)) {
+            global_environment_cfg.screen->end_frame();
+            return;
+        }
 
         switch (state) {
             case StateLevelFailedToLoad:
@@ -184,7 +196,8 @@ namespace bouncer {
             ui.add_text("Out of moves!");
             ui.set_text_fg(0xff, 0xff, 0xff);
             ui.same_line(); 
-            ui.add_text("[q] to retry");
+            ui.hcenter();
+            ui.add_center_text("[q] to retry");
         }
         else ui.add_text("Moves remaining: ", tdat->balls_left());
         if (!tdat->out_of_balls() && tdat->last_spawn_failed()) {
@@ -196,13 +209,15 @@ namespace bouncer {
         switch (state) {
             case StatePaused:
                 {
-                    ui.open_centred(45, 5);
+                    ui.open_centred(55, 6);
                     ui.hcenter();
                     ui.add_center_text("<paused>");
                     ui.next_line();
-                    ui.hright(); ui.add_right_text("[click] fires ball [enter] unpauses");
+                    ui.hcenter(); ui.add_center_text("[esc] exits [click] fires [enter] unpauses");
+                    ui.hcenter(); ui.add_center_text("[q] restarts level");
                     ui.close();
                     if (global_environment_cfg.input->key_state(K_RETURN).is == input_state::Pressed) state = StatePlaying;
+                    if (global_environment_cfg.input->key_state(mage::ui::K_ESCAPE).is == input_state::Pressed) level_exited = true;
                 }
                 break;
             case StateFailed:
@@ -223,6 +238,7 @@ namespace bouncer {
                         ldat->reset_level_state();
                         pdat->spawn_new_player();
                     }
+                    if (global_environment_cfg.input->key_state(mage::ui::K_ESCAPE).is == input_state::Pressed) level_exited = true;
                 }
                 break;
             case StateFinished:
