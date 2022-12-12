@@ -80,6 +80,9 @@ There are a few built-in `renderable` types: `fill_renderable`, which generalize
 programmer wants _exactly_ one character to be drawn, regardless of camera scale) and `texture_renderable` which generalizes the "bitmapped" appearance with an alpha-mapped texture scaled to fill a target
 box. The flexibility of the system makes it possible for game programmers to define their own appearances and have them drawn into the scene as normal should they desire.
 
+Textures are implemented as abstract factories for const canvases. This enables multiple different representations of textures to be handled efficiently; game programmers can use the work-intensive "list of character
+and positions" approach if they need to, but can usually opt for the "grid of strings with palette" approach -- the different definitions correspond to subclasses of `texture`.
+
 Finally, a few other helper behaviours are provided. One supports the "despawn if offscreen" policy and removes its parent entity (or some parent thereof) if it isn't rendered for a certain duration. This is
 _not_ the default in MAGE as most level objects need to stay onscreen indefinitely, whereas only a few types (like bullets) actually need cleanup. It is implemented by a simple countdown which resets when
 a "rendered" event is fired from any `renderer` detected on the parent entity. The other helper provided is the `animator` behaviour, which cyclically toggles the `enabled` member of a collection of `renderers` to
@@ -127,8 +130,8 @@ in classes, as it hides the `fire()` method of `source`. The source/handler type
 of this approach is that the `source` objects themselves can be extremely small (only 8 bytes) and only allocate any additionally memory when something subscribes to them. Similarly, `event::handler` virtually
 inherits from a `handler_base` which is what stores a single ID. 
 
-The subscribed-to/subscribed-from records are stored as linked lists with cross-references to each other so that when a source/handler gets destructed its handlers/sources can be efficiently notified to avoid
-dangling references. This also enables O(1) unsubscribing if an event handler keeps a hold of the `event::subscription` token. The global event queue also enables "free floating" event handlers, which are held
+The subscribed-to/subscribed-from records are stored as sets of IDs so that when a source/handler gets destructed its handlers/sources can be efficiently notified to avoid
+dangling references. This also enables O(1) unsubscribing if an event handler's owner keeps a hold of the `event::subscription` token. The global event queue also enables "free floating" event handlers, which are held
 by shared pointer in the event queue so long as they're subscribed to something. The event library provides a helper `event::function_wrapper_handler` to wrap a `std::function` into a `event::handler`, as well
 as routines for using the "free floating" event handler mechanism with that type in APIs like `make_free_handler()` and `make_one_time_handler()`.
 
@@ -145,6 +148,10 @@ if a game wants to go that route, however the `phys` library provides a much mor
 that velocity. If the entity runs into another `collidable`, the `response` member is queried for what to do. `response` points to a `collision_response` object which has a public method to determine how
 to respond to a collision: whether or not the collision should be ignored, what the remaining component of velocity should be redirected to and whether or not a new velocity should be assigned to the object. It's
 also allowed to cause side-effects of its own, which can be used to spawn/kill entities when collisions occur.
+
+While `collision_response` works for a number of "do x when collision between y and z occurs" scenarios, there also cases where we want to be informed when an entity enters a region _without_ impacting its motion.
+To accommodate this, `collide` provides a `trigger` behaviour, which inherits from the same base `collider_holder` that `collidable` does and has a similar interface. Instead of making an entity solid, `trigger`
+simply monitors for any entities that would be in collision with its `colliders`, and if it sees any it fires off an even that other game code can react to.
 
 The idea of "movements" and "movement specs" are realized in MAGE by manipulating instances of `simulated_motion`. Entities that wish to move in a constant direction can just set `velocity` once at construction
 and let `simulated_motion` do the rest of the movement; entities that want to do more interesting things can use other `behaviours` to update `velocity` as they see fit. Player-controlled entities are the
@@ -214,22 +221,67 @@ Internally, the `register_serializable` template creates a subclass of `schema_b
 and the real objects, as well as a source of "is base of" information and type-erased dynamic_cast. 
 
 `serializer` objects also support "external references", which are like the `@5` syntax for internal references but query a `external_resolver` for the object instead of directly creating it through the schema registry.
-`serializer` will only let you load const pointers through external references, which allows implementations to cache returned values. The main implementer of `external_resolver` is the asset management system, described
-next.
+`serializer` will only let you load const pointers through external references, which allows implementations to cache returned values. The library keeps track of a global "default external resolver" 
+which can be set by the game programmer while still allowing specific `serializer` instances to use different resolvers. The main implementer of `external_resolver` (and what most games will set as the default) 
+is the asset management system, described next. 
 
 ## Asset Management
 
-To support the `data` library, MAGE also includes an `asset` library which acts as a wrapper around `data` with functionality for searching for content either on disk or packaged into the binary during compilation.
+To support the `data` library, MAGE also includes an `asset` library which acts as a wrapper around `data` with functionality for retrieving blobs of data either from disk or from a "hive" packaged into the executable
+during compilation. It also contains a dynamic dispatch system for converting those blobs into actual objects in a manner compatible with `data::external_resolver`. These are handled by the `asset_manager` object,
+which contains `raw_asset_provider` instances for converting blobs into objects as well as places to look for blobs (either filesystem paths or pointers to hives). `raw_asset_provider` is type erased and returns
+shared pointer to const void, however various template subclasses hide those details away and let consumers on concrete types instead. The engine provides a default global instance of `asset_manager`, however games
+are free to make other instances if they want (for example, to implement custom levels).
 
-<description todo>
+As an aside, the asset system is the main motivation for how textures are implemented. The game programmer only has to register the texture converter with the asset manager and then
+loading textures is as simple as `asset_manager::default_instance().load<draw::texture>("name of texture")`, while the actual texture data is marked up in whatever format is convenient.
+
+## Level Infrastructure & Prefabs
+
+One of the problems with the amount of generality that MAGE provides is that it can become a chore to create simple entities. For example, setting up a simple box filled with a `#` requires:
+
+- creating an `entity`
+- creating a `renderer`
+- adding a `fill_renderable`
+- creating a `collidable`
+- adding a `collider`
+- finally spawning the `entity`
+
+As a result, MAGE provides a prefab^[as in "prefabricated entity"] system, which is made up of two parts: the `entity_factory` instance and the `instance` object. An `instance` has a list of `entity_factory` objects
+which collectively build up a tree of entities, as well as extra components/position information. Instead of doing all the above work to make a box, the programmer can instead just use the `prefab::box` entity factory,
+configured however they want. Another built-in prefab is the `border_collision` prefab, which will create an invisible entity with colliders surrounding a given bounding box. This can be used to ensure entities do
+not leave the screen for games with fixed cameras.
+
+Also, if a programmer wants to re-use game assets (like a common "bullet" or "level end trigger") or make a generic "enemy spawner" system they can use the `entity_factory` infrastructure. To simplify this sort of
+use, an entity factory called `prefab` is provided. It takes in a serialized entity and/or prefab tree and instantiates clones of it on demand. The prefab system also provides helpers for using the `data` library to 
+load a collection of entities or `instance` objects into a scene, used in my games to load levels. Combined with appropriate use of the `asset` library, this makes for a very versatile mechanism for defining
+level contents.
 
 ## Build Infrastructure
 
 The engine itself has a makefile, `engine/engine.mk` which is designed to be `include`-d by
 a game to build the engine. There is also a `engine/game.mk` which can be included instead of `engine.mk` to automatically setup the entire game and engine build & link process.
 
+## Other Components
+
+There are a few libraries I have still not described:
+
+- the `math` library, which provides the standard sampling of 2D linear algebra types (`vec2`, `vec3` and `mat3` -- this library uses homogenous coordinates in its affine transforms) as well as a type for
+  handling axis-aligned bounding boxes.
+- the `util` library, which contains a single type: `util::subrange` which is a highly limited backport of the C++20 `std::ranges::subrange` (since the version available on student linux is broken) used to
+  return collections of objects without returning mutable references to their containers.
+
 # Differences from Plan
 
+A couple of things changed between the plan and the final project: 
+
+- Games changed from racing/platforming to the "orber" and "bouncer" examples submitted. I did this because I didn't have any good ideas for either of those games, and also they would have requires more creative
+  work for a minimally viable product.
+- The event implementation changed from relying entirely on virtual inheritance to just using it for handlers (to save memory)
+- The data, asset and prefab libraries were added.
+
 # Final Question
+
+
 
 # Conclusion
