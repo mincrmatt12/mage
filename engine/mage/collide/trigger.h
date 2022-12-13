@@ -29,10 +29,22 @@ namespace mage::collide {
 		event::subscribable<trigger_event> touched() {
 			return events;
 		}
+
+		// Return all collidables in the world which are intersecting with us. Updated once
+		// per tick.
+		auto get_intersecting_collidables() const {
+			return util::subrange(in_collision.begin(), in_collision.end());
+		}
+
+		// Are there any collidables in get_intersecting_collidables?
+		bool has_intersection() const {
+			return !in_collision.empty();
+		}
 	protected:
 		void tick() override;
 
 	private:
 		event::source<trigger_event> events;
+		std::set<collidable *> in_collision;
 	};
 };

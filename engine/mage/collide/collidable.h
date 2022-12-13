@@ -22,10 +22,17 @@ namespace mage::collide {
 			return util::subrange(colliders.begin(), colliders.end());
 		}
 
+		auto get_colliders() const {
+			return util::subrange(colliders.begin(), colliders.end());
+		}
+
 		bool has_bounding_box() const override {return !colliders.empty();}
 		math::aabb get_bounding_box() const override;
 	protected:
 		~collider_holder() = default;
+
+		// Return all collidables in the world which are intersecting with us. 
+		std::set<struct collidable *> get_intersecting_collidables(const math::mat3& world_offset, entity::entity& sc);
 
 		std::list<collider> colliders;
 	};
