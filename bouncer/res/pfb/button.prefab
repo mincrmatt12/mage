@@ -1,0 +1,14 @@
+#1 = mage::prefab::box {
+	size = {x = 2, y = 0.7},
+	content = {c = '-', br = 30, bb = 30, bg = 30},
+	r_height = -5,
+	solid = false
+}
+
+#2 = mage::prefab::instance {
+	steps = [@1]
+}
+
+#3 = mage::prefab::root_marker {
+	from_prefab = @2
+}

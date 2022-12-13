@@ -1,0 +1,10 @@
+{
+	level_name = "Button Intro",
+	start_pos = {x = 3, y = 16.5},
+	par_moves = 9,
+	max_moves = 16,
+	camera_view_box = {
+		pos = {x = 0, y = 0},
+		siz = {x = 20, y = 20}
+	}
+}

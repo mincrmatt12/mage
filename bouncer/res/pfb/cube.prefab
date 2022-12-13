@@ -1,0 +1,24 @@
+#1 = mage::prefab::box {
+	from_tex = !"tex/cube",
+	content = {c = ' '},
+	size = {x = 1.5, y = 1.5},
+	c_layer = -1,
+	c_depth = 2
+}
+
+
+#2 = mage::phys::stop_response {}
+
+#3 = mage::phys::simulated_motion {
+	response = @2,
+	has_gravity = true
+}
+
+#4 = mage::prefab::instance {
+	steps = [@1],
+	add = [@3]
+}
+
+#5 = mage::prefab::root_marker {
+	from_prefab = @4
+}

@@ -1,0 +1,122 @@
+#1 = mage::prefab::box {
+	content = {c = '#'},
+	size = {x = 20, y = 1},
+	c_depth = 2
+}
+
+#2 = mage::prefab::instance {
+	position = {x = 10, y = 19},
+	steps = [@1]
+}
+
+#5 = mage::prefab::box {
+	content = {c = '#'},
+	size = {x = 5, y = 1},
+	c_depth = 2
+}
+
+#3 = mage::prefab::instance {
+	position = {x = 2.5, y = 14},
+	steps = [@5]
+}
+
+#4 = mage::prefab::instance {
+	position = {x = 12, y = 14},
+	steps = [@5]
+}
+
+#10 = bouncer::respawner !"pfb/cube.prefab"
+#11 = mage::entity::entity {
+	components = [@10],
+	position = {x = 7, y = 10}
+}
+
+#19 = mage::collide::trigger [
+	{
+		kind = "CollisionBox",
+		box = {
+			pos = {x = -1, y = -0.5},
+			siz = {x =  2.0, y =  0.3}
+		}
+	}
+]
+
+#20 = mage::prefab::instance {
+	steps = [!"pfb/button.prefab"],
+	add = [@19],
+	position = {x = 7, y = 18.4}
+}
+
+#30 = mage::prefab::box {
+	size = {x = 1, y = 5},
+	content = {c = '#'},
+	c_depth = 2
+}
+
+#32 = bouncer::linked_button_door {
+	door = @30,
+	detector = @19,
+	sticky = false
+}
+
+#31 = mage::entity::entity {
+	components = [@32],
+	position = {x = 8, y = 6}
+}
+
+#60 = mage::collide::trigger [
+	{
+		kind = "CollisionBox",
+		box = {
+			pos = {x = -1, y = -0.5},
+			siz = {x =  2.0, y =  0.3}
+		}
+	}
+]
+
+#61 = mage::prefab::instance {
+	steps = [!"pfb/button.prefab"],
+	add = [@60],
+	position = {x = 12, y = 18.4}
+}
+
+#100 = mage::prefab::instance {
+	steps = [!"pfb/endzone_om.prefab"],
+	position = {x = 9.5, y = 6},
+	scale = {x = 1.5, y = 1.6}
+}
+
+#200 = bouncer::linked_button_door {
+	door = @5,
+	detector = @60,
+	sticky = false,
+	inverted = true
+}
+
+#201 = mage::entity::entity {
+	components = [@200],
+	position = {x = 7.5, y = 14}
+}
+
+#301 = mage::prefab::instance {
+	steps = [!"pfb/bplate.prefab"],
+	position = {x = 14.5, y = 12},
+	scale = {x = 1, y = 5}
+}
+
+#302 = mage::prefab::box {
+	content = {c = '#'},
+	size = {x = 1, y = 5.5},
+	c_depth = 2
+}
+
+#303 = mage::prefab::instance {
+	steps = [@302],
+	position = {x = 14.5, y = 6.75}
+}
+
+#500 = mage::prefab::instance {
+	steps = [!"pfb/dplate.prefab"],
+	position = {x = 10, y = 0.75},
+	scale = {x = 20, y = 1}
+}

@@ -1,0 +1,17 @@
+#1 = mage::draw::paletted_texture {
+	colors = [
+		{c = ' ', br = 50, bg = 50, bb = 50},
+		{c = ' ', br = 200, bg = 200, bb = 200, r = 30, g = 30, b = 255},
+	],
+	mask = false,
+	data = [
+		"+=+",
+		"|*|",
+		"+=+"
+	],
+	palette = [
+	    "aaa",
+		"aba",
+		"aaa"
+	]
+}
