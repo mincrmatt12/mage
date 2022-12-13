@@ -3,6 +3,7 @@
 #include <memory>
 #include <concepts>
 #include <typeindex>
+#include <map>
 #include "node.h"
 #include "serializer.h"
 
@@ -101,7 +102,7 @@ namespace mage::data {
 			std::unordered_map<std::string, std::type_index> name_map;
 			// We hold unique_ptrs in the actual type object to avoid deinitialization ordering problems -- static references
 			// to the maps are only used by constructors.
-			std::unordered_map<std::type_index, std::unique_ptr<schema_base>> schema_map;
+			std::map<std::type_index, std::unique_ptr<schema_base>> schema_map;
 
 			static schema_registry& get_schema_registry();
 

@@ -18,16 +18,6 @@ namespace mage::draw {
 
 		virtual void draw(render_target& into) = 0;
 
-		enum struct rounding_mode : uint8_t {
-			PreserveSize,       // When drawing, keep the on-screen size from changing due to non-grid aligned positions.
-			PreservePosition    // When drawing, keep the bounding box's edges as close to where they should be, even if this
-								// would deform the shape.
-		};
-
-		virtual rounding_mode get_rounding_mode() const noexcept {
-			return rounding_mode::PreservePosition;
-		}
-
 		// If false, this renderable will be skipped. Far more efficient than remove_renderable, but won't affect the bounding box
 		// of the entity.
 		bool enabled = true;
@@ -51,8 +41,6 @@ namespace mage::draw {
 	};
 
 	struct renderer : entity::component {
-		friend math::mat3 draw_scene(canvas& target, const camera& camera, entity::scene& scene, bool);
-
 		void add_renderable(std::shared_ptr<renderable>&& r);
 		void remove_renderable(const renderable *which);
 
@@ -78,6 +66,13 @@ namespace mage::draw {
 		}
 
 		event::subscribable<event::empty_event> rendered() {return events;}
+		auto get_pieces() const {
+			return util::subrange(pieces.begin(), pieces.end());
+		}
+
+		void fire_rendered() {
+			events.fire(event::empty_event{});
+		}
 	protected:
 		void on_attach() override {};
 	private:

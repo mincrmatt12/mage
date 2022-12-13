@@ -40,7 +40,7 @@ namespace mage::ui {
 		virtual void loop() {};
 
 		// Request the current tickrate
-		virtual double tick_hz() {return 30;}
+		virtual double tick_hz() {return 20;}
 
 		// Compute the current effective tick per second (or <zero if not supported)
 		virtual double delta_t_seconds() {return 1/tick_hz();}

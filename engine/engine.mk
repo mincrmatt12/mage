@@ -2,7 +2,8 @@
 # MAIN MAGE MAKEFILE #
 ######################
 #
-# Included by each _game_ build; provides various macros to setup the game build process.
+# Included by each build using the engine; provides various macros to setup the engine build process.
+# game.mk contains the rules for actually compiling a typical game
 
 .SILENT:
 
@@ -12,9 +13,8 @@ endif
 
 ENGINE_DIR := $(realpath $(ENGINE_DIR))
 
-# Global compile flags
+# Global compile flags. OPTFLAGS is a useful hook to allow passing optimization flags to the entire build.
 LDFLAGS += $(OPTFLAGS)
-#LDFLAGS += -fsanitize=address
 CXXFLAGS += -std=c++20 -MMD -Wall ${LDFLAGS}
 CXX := clang++
 

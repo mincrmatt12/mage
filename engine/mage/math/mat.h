@@ -27,12 +27,9 @@ namespace mage::math {
 			return mat3(by.x, 0, 0, by.y);
 		}
 
-		void decompose(vec2& translation, vec2& scale, double angle) const;
 		math::vec2 translation() const {
 			return {data[0][2], data[1][2]};
 		}
-		math::vec2 scaling() const;
-		double rotation() const;
 
 		// These are mostly declared inline to try and help the compiler prove they're pure.
 

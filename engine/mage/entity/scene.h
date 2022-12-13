@@ -20,7 +20,22 @@ namespace mage::entity {
 			return static_cast<System &>(*(systems.at(typeid(System))));
 		}
 
+		// Returns an iterable of all entities in the level.
+		auto get_entities() const {
+			return util::subrange(entities.begin(), entities.end());
+		}
+		// Finds all entities in a given box.
 		std::vector<entity *> get_entities_in_box(const math::aabb& box);
+		// Finds all entities in a given box which have a certain component type. There is no helper
+		// for just finding all entities with a certain component type as that is no more efficient than just filtering
+		// the result of get_entities()
+		std::vector<entity *> get_entities_in_box(const math::aabb& box, const std::type_info& component_kind);
+		// Finds all entities in a given box which have a certain component type. There is no helper
+		// for just finding all entities with a certain component type as that is no more efficient than just filtering
+		// the result of get_entities()
+		template<is_component T>
+		std::vector<entity *> get_entities_in_box(const math::aabb& box) {return get_entities_in_box(box, typeid(T));}
+
 		void spawn(const std::shared_ptr<entity> &entity) {
 			entity->spawn(this, this);
 		}
@@ -34,10 +49,6 @@ namespace mage::entity {
 
 		double seconds_since_start() {
 			return rtime;
-		}
-
-		auto get_entities() const {
-			return util::subrange(entities.begin(), entities.end());
 		}
 
 		event::subscribable<evt::tick_event> ticked() {return events;}
@@ -61,7 +72,7 @@ namespace mage::entity {
 		virtual void loop() = 0;
 		// If this returns true, run() will return.
 		virtual bool wants_to_exit() {return false;}
-
+		// When a child scene started by start_child_scene finishes execution this hook will be called. 
 		virtual void on_child_exited() {}
 
 		// If set to false, entities will not be ticked. Tick events (global ones) are still generated,

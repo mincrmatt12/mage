@@ -97,6 +97,7 @@ namespace mage::ui {
 		// Stack of UI panels.
 		std::stack<std::unique_ptr<pane_record>> panes{};
 		math::mat3 last_known_scene_transform{};
+		math::vec2 last_known_scene_pos{};
 
 		pane_record& top() {
 			return *panes.top();
@@ -196,7 +197,7 @@ namespace mage::ui {
 		}
 
 		math::vec2 viewport_to_world(math::vec2 viewport) {
-			return last_known_scene_transform * viewport;
+			return last_known_scene_transform * (viewport - last_known_scene_pos);
 		}
 
 		void next_line();

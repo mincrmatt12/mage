@@ -20,6 +20,7 @@
 namespace mage::entity {
 	struct scene;
 
+	// This helper is used to encapsulate entity spawning/deletion without making entity a friend directly of scene.
 	struct entity_collection {
 		using handle_t = std::list<std::shared_ptr<entity>>::iterator;
 
@@ -27,6 +28,8 @@ namespace mage::entity {
 		std::list<std::shared_ptr<entity>> entities;
 		std::deque<handle_t> killed_pending_cleanup;
 
+		// Actually unreference and remove from the list any entities that have been killed. This is deferred to avoid modifying the list of entities
+		// while it is being iterated over.
 		void garbage_collect_entities() {
 			while (!killed_pending_cleanup.empty()) {
 				entities.erase(killed_pending_cleanup.front());
@@ -35,15 +38,18 @@ namespace mage::entity {
 		}
 
 	public:
+		// Actually spawn an entity into the entity collection, returning the handle that should be used to remove it.
 		handle_t spawn(std::shared_ptr<entity>&& ent) {
 			entities.push_front(ent);
 			return entities.begin();
 		}
 
+		// Remove the given entity.
 		void remove(handle_t it) {
 			killed_pending_cleanup.push_back(it);
 		}
 
+		// This is public as entity gets a pointer to it.
 		event::source<evt::del_component_event, evt::new_component_event, evt::spawned_event, evt::killed_event> events;
 
 		event::subscribable<evt::del_component_event> component_removed() {
@@ -160,7 +166,7 @@ namespace mage::entity {
 			return components.count(component_type);
 		}
 
-		// Attach a new component to this entity
+		// Attach an already constructed component to this entity
 		void attach_component(const std::shared_ptr<component>& new_component);
 		// Emplace a new component onto this entity, constructing with the given arguments
 		template<is_component Component, typename ...Args>
@@ -170,6 +176,7 @@ namespace mage::entity {
 			return new_comp.get();
 		}
 
+		// Get the transform from entity space to the next parent's local space.
 		math::mat3 local_transform() const {
 			return math::mat3::translate(transform.position) * math::mat3::scale(transform.scale) * math::mat3::rotate(transform.angle);
 		}
@@ -185,11 +192,15 @@ namespace mage::entity {
 			else return get_parent()->world_transform();
 		}
 
+		// Compute the position of the entity in the world.
 		math::vec2 world_position() const {
 			return world_transform().translation();
 		}
 
 		math::aabb get_bounding_box() const override;
+
+		// These are left as accessor methods because originally there were plans to make them emit events on change to support an efficient entity
+		// spatial index, however the time never materialized.
 
 		const math::vec2& position() const {
 			return transform.position;
@@ -215,42 +226,60 @@ namespace mage::entity {
 			return transform.scale;
 		}
 
+		// Has this entity been killed yet?
 		bool is_dead() const {
 			return dead;
 		}
 
+		// Has this entity been spawned yet?
 		bool is_spawned() const {
 			return has_spawned;
 		}
 
+		// Is this entity spawned and not dead?
 		bool is_alive() const {
 			return !dead && has_spawned;
 		}
 
 		// SIGNALS
 
+		// Fired every tick.
 		event::subscribable<evt::tick_event> ticked() {
 			return events;
 		}
 
+		// Fired when the entity is first placed into a scene. Occurs _after_ all children
+		// are spawned if using spawn_tree.
 		event::subscribable<evt::spawned_event> spawned() {
 			return events;
 		}
 
+		// Fired when the entity is killed, before cleaning up any components. Children entities are killed
+		// before their parent.
 		event::subscribable<evt::killed_event> killed() {
 			return events;
 		}
 
+		// Fired when a new component is attached to the entity.
 		event::subscribable<evt::new_component_event> component_added() {
 			return events;
 		}
 
+		// Fired when a component is removed from the entity. This only occurs when an entity is killed.
+		event::subscribable<evt::del_component_event> component_removed() {
+			return events;
+		}
+
+		// Tick this entity.
 		void tick() {
 			events.fire(evt::tick_event{});
 		}
 
+		// Kill this entity. Acts idempotently, i.e. it can be called multiple times and only one killed event will occur.
 		void kill();
 
+		// These helpers are used by the public entry points in scene to actually emit the spawned events.
+		// They take the entity_collection parameter which is meant to be hidden inside a scene by non-public inheritance.
 		void spawn(scene *sc, entity_collection *ec);
 		void spawn_tree(scene *sc, entity_collection *ec);
 
@@ -268,18 +297,22 @@ namespace mage::entity {
 			}
 		}
 
+		// Get a pointer to the parent entity if present.
 		const entity * get_parent() const {
 			return parent.lock().get();
 		}
 
+		// Get a pointer to the parent entity if present.
 		entity * get_parent() {
 			return parent.lock().get();
 		}
 
+		// Get a pointer to the parent scene if spawned.
 		const scene * get_scene() const {
 			return scene;
 		}
 
+		// Get a pointer to the parent scene if spawned.
 		scene * get_scene() {
 			return scene;
 		}
@@ -330,7 +363,6 @@ namespace mage::entity {
 			return util::subrange(children.begin(), children.end());
 		}
 	private:
-
 		std::multimap<std::type_index, std::shared_ptr<component>> components{};
 		std::set<std::shared_ptr<entity>> children;
 		std::weak_ptr<entity> parent{};

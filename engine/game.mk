@@ -1,3 +1,4 @@
+# GAME_DIR should be set to the root path of the game sources (the folder containing res and src)
 GAME_DIR ?= $(realpath .)
 
 GAME_BUILD_DIR = $(GAME_DIR)/build
@@ -16,16 +17,24 @@ define GAME_ACCUM_FLAG
 GAME_${1} += $(foreach mod,$(GAME_ENGINE_DEPLIBS),$$(ENGINE_LIB_$(mod)${2}))
 endef
 
+# If GAME_BUILD_HIVES is set to 1, files in the res folder in folders contained in the GAME_RAW_HIVES and GAME_SAN_HIVE_PATH variables
+# will be packaged into a hive and compiled with executable. The preproceer macro GAME_BUILD_HIVES is set to the value of this makefile variable,
+# and the generated header for the hive is called <MAGEPACK.h>
 GAME_BUILD_HIVES ?= 0
 
+# If a game does not require the entire gamut of engine modules, it can set GAME_ENGINE_DEPLIBS to the set it requires.
 GAME_ENGINE_DEPLIBS ?= $(ENGINE_MODULES)
+# See engine.mk for notes about adjusting CXXFLAGS and LDFLAGS
 GAME_CXXFLAGS := $(CXXFLAGS) -DGAME_RES_DIR=\"$(GAME_RES_DIR)/\" -DGAME_BUILD_HIVES=$(GAME_BUILD_HIVES)
+# static-libstdc is used to ensure the resulting binary can be run on the nettops in MC 2061
 GAME_LDFLAGS := $(LDFLAGS) -static-libstdc++
 $(eval $(call GAME_ACCUM_FLAG,CXXFLAGS,_CXXFLAGS))
 $(eval $(call GAME_ACCUM_FLAG,LDFLAGS,_LDFLAGS))
 $(eval $(call GAME_ACCUM_FLAG,ENGINE_DEPS,))
 
+# GAME_NAME should be set to the name of the game.
 GAME_NAME ?= game
+# GAME_BIN can be set to the location of executable
 GAME_BIN ?= $(GAME_BUILD_DIR)/$(GAME_NAME)
 
 ifeq ($(GAME_BUILD_HIVES),1)

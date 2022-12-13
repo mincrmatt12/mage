@@ -52,7 +52,7 @@ namespace mage::draw {
             for (auto rend : entity->lookup_components<renderer>()) {
                 bool f = false;
                 auto piece_transform = camera.view_transform * entity->world_transform();
-                for (auto& piece : rend->pieces) {
+                for (auto& piece : rend->get_pieces()) {
                     if (!piece->enabled) continue;
                     // Compute on-screen location
                     auto piece_bb = piece_transform * piece->get_bounding_box();
@@ -61,27 +61,17 @@ namespace mage::draw {
 
                     if (!f) {
                         f = true;
-                        rend->events.fire(event::empty_event{});
+                        rend->fire_rendered();
                     }
 
                     piece_bb = normalizing_transform * piece_bb;
                     piece_bb = piece_bb.clip(screen_clipping_box);
 
                     int sx, sy, bx, by;
-                    switch (piece->get_rounding_mode()) {
-                        case renderable::rounding_mode::PreserveSize:
-                            sx = std::round(piece_bb.siz.x);
-                            sy = std::round(piece_bb.siz.y);
-                            bx = std::round(piece_bb.min().x);
-                            by = std::round(piece_bb.min().y);
-                            break;
-                        case renderable::rounding_mode::PreservePosition:
-                            bx = std::round(piece_bb.min().x);
-                            by = std::round(piece_bb.min().y);
-                            sx = std::round(piece_bb.max().x) - bx;
-                            sy = std::round(piece_bb.max().y) - by;
-                            break;
-                    }
+                    bx = std::round(piece_bb.min().x);
+                    by = std::round(piece_bb.min().y);
+                    sx = std::round(piece_bb.max().x) - bx;
+                    sy = std::round(piece_bb.max().y) - by;
                     if (framed) {
                         bx = std::clamp<int>(bx, new_clip_box.min().x, new_clip_box.max().x - 2);
                         by = std::clamp<int>(by, new_clip_box.min().y, new_clip_box.max().y - 2);

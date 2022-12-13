@@ -34,11 +34,12 @@ namespace mage::draw {
 		
 		camera get_transformed();
 
-		void on_attach() override {};
 		static std::shared_ptr<local_camera> create_from_params(const params_t& pms, data::serializer&) {
 			auto res = std::make_shared<local_camera>();
 			res->referencing = pms;
 			return res;
 		}
+	protected:
+		void on_attach() override {};
 	};
 }
