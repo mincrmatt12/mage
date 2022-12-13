@@ -53,7 +53,7 @@
 #30 = mage::phys::bounce_response {}
 
 #40 = mage::phys::simulated_motion {
-	initial_velocity = {x = 0.12, y = -0.1},
+	initial_velocity = {x = 1, y = 1},
 	response = @30,
 	has_gravity = true
 }
@@ -110,7 +110,7 @@
 #300 = orber::fired_bullet {
 	type = "InfiniteBounce",
 	hazard = {},
-	initial_velocity = {x = 0, y = 0.3},
+	initial_velocity = {x = 0, y = 7.3},
 	persistent = true
 }
 
@@ -127,7 +127,7 @@
 		bullet_damage = {},
 		bullet_appearance = !"pfb/bullappear.prefab",
 
-		vel = 0.18
+		vel = 10
 	}
 }
 
@@ -140,13 +140,23 @@
 		bullet_damage = {hit_points = 2},
 		bullet_appearance = !"pfb/bullappear.prefab",
 
-		vel = 0.2,
+		vel = 10,
 		offset = 10
 	}
 }
 
+#600 = mage::bhv::constant_motion {
+	func = "LinearRepeating",
+	direction = "Angle",
+	period = 3,
+	relative = false,
+	min = {x = -1.57, y = 0},
+	max = {x =  1.57, y = 0}
+}
+
 #400 = mage::prefab::instance {
 	steps = [@401],
+	add = [@600],
 	position = {x = 12, y = 3.5},
 	angle = 0.5
 }
@@ -155,4 +165,33 @@
 	steps = [@403],
 	position = {x = 10.5, y = 6.5},
 	angle = 0.7
+}
+
+#997 = mage::draw::point_renderable {
+	box = {
+		pos = {x = -1, y = 0.5},
+		siz = {x = 1, y = 1},
+	},
+	content = {
+		c = 'i'
+	}
+}
+
+#998 = mage::draw::point_renderable {
+	box = {
+		pos = {x = -0.5, y = 0.5},
+		siz = {x = 3, y = 3},
+	},
+	content = {
+		c = 'H'
+	}
+}
+
+#999 = mage::draw::renderer {
+	pieces = [@998, @997]
+}
+
+#1000 = mage::entity::entity {
+	components = [@999],
+	position = {x = -7, y = -11}
 }
