@@ -17,6 +17,7 @@ struct opts {
     bool force_disable_hive = false;
     bool use_curses = false;
     std::string start_at_level{};
+    std::string custom_levelseq{};
 } opts;
 
 void real_main() {
@@ -24,7 +25,7 @@ void real_main() {
         bouncer::play_scene(opts.start_at_level).run();
         return;
     }
-    auto scene = bouncer::menu_scene();
+    auto scene = !opts.custom_levelseq.empty() ? bouncer::menu_scene(opts.custom_levelseq) : bouncer::menu_scene();
     scene.run();
 }
 
@@ -35,7 +36,11 @@ Supported options:
     --force-disable-hive: forces loading assets from disk
     --use-curses: loads game under curses (warning: no colour support)
     --level <level ID>: starts game at a given leve
-    --level-path <level Path>: starts game at a custom level
+    --level-path <level path>: starts game at a custom level
+    --extra-root <fileystem path> <virtual path>
+    --override-level-seq <virtual path>
+    --custom-level-pack <custom level root, should contain levelseq, loaded at custom/>
+    --custom-level <custom level root, should contain level.info, loaded internally at custom/>
 )";
     std::exit(1);
 }
@@ -48,8 +53,6 @@ void register_file_srcs() {
 }
 
 int main(int argc, char ** argv) {
-    std::cout << "starting bouncer\n";
-
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
         if (arg.starts_with("--")) {
@@ -63,6 +66,28 @@ int main(int argc, char ** argv) {
             else if (flag == "level-path") {
                 if (i + 1 < argc) opts.start_at_level = argv[++i];
                 else badusage();
+            }
+            else if (flag == "override-level-seq") {
+                if (i + 1 < argc) opts.custom_levelseq = argv[++i];
+                else badusage();
+            }
+            else if (flag == "extra-root") {
+                if (i + 2 >= argc) badusage();
+                auto fspath = argv[++i];
+                auto virtpath = argv[++i];
+                mage::asset::asset_manager::default_instance().add_search_path(fspath, virtpath);
+            }
+            else if (flag == "custom-level-pack") {
+                if (i + 1 >= argc) badusage();
+                auto fspath = argv[++i];
+                mage::asset::asset_manager::default_instance().add_search_path(fspath, "custom/");
+                opts.custom_levelseq = "custom/levelseq";
+            }
+            else if (flag == "custom-level") {
+                if (i + 1 >= argc) badusage();
+                auto fspath = argv[++i];
+                mage::asset::asset_manager::default_instance().add_search_path(fspath, "custom/");
+                opts.start_at_level = "custom";
             }
             else {
                 badusage();

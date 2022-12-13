@@ -137,10 +137,13 @@ namespace bouncer {
         // Check if ball is immediately in collision
 
         if (!new_ball->lookup_component<mage::collide::collidable>()->get_intersecting_collidables().empty()) {
-            m_last_spawn_failed = true;
-            // Immediately kill off the entity and don't use the ball.
-            new_ball->kill();
-            return;
+            new_ball->position() = pdat.get_player()->world_position() + disp;
+            if (!new_ball->lookup_component<mage::collide::collidable>()->get_intersecting_collidables().empty()) {
+                m_last_spawn_failed = true;
+                // Immediately kill off the entity and don't use the ball.
+                new_ball->kill();
+                return;
+            }
         }
         m_last_spawn_failed = false;
 

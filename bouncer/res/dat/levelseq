@@ -1,9 +1,9 @@
 [
-	"intro",
-	"intro_climb",
-	"intro_bounce",
-	"intro_die",
-	"hill",
-	"cup",
-	"moving1"
+	"lvl/intro",
+	"lvl/intro_climb",
+	"lvl/intro_bounce",
+	"lvl/intro_die",
+	"lvl/hill",
+	"lvl/cup",
+	"lvl/moving1"
 ]

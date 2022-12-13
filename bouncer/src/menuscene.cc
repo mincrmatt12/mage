@@ -6,12 +6,12 @@
 namespace bouncer {
     void level_seq::reload() {
         sequence.clear();
-        auto blb = mage::asset::asset_manager::default_instance().read("dat/levelseq");
+        auto blb = mage::asset::asset_manager::default_instance().read(level_seq_path);
         auto cont = mage::asset::load_from_blob(blb);
         if (!cont.holds_subnode_of<mage::data::collection_node>()) throw std::runtime_error("level seq not list of level names");
         for (const auto& x : cont.as_subnode<mage::data::collection_node>().data) {
             auto fpath = std::get<std::string>(x);
-            auto ldat  = mage::asset::asset_manager::default_instance().load<level_data::ldat>("lvl/" + fpath + "/level.info");
+            auto ldat  = mage::asset::asset_manager::default_instance().load<level_data::ldat>(fpath + "/level.info");
             sequence.push_back({fpath, *ldat});
         }
     }
@@ -118,7 +118,7 @@ namespace bouncer {
 
     void menu_scene::start_level() {
         active_level_id = lsq.sequence.at(actual_selected_idx()).first;
-        active_level = std::make_shared<play_scene>("lvl/" + active_level_id);
+        active_level = std::make_shared<play_scene>(active_level_id);
         start_child_scene(active_level);
     }
 
