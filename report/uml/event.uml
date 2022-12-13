@@ -9,32 +9,24 @@ title namespace mage::event
 
 class event::handler_ref {
    +handler_id: event::token_pair
-   +handler_reg_pos: iterator to event::source_ref
    +handler_address: void *
 }
 
-event::handler_ref o. event::handler : "1 via address"
-
-class event::source_ref {
-   +source_id: event::token_pair
-   +source_reg_pos: iterator to event::handler_ref
-}
+event::handler .o event::handler_ref : "1 via address"
 
 class event::empty_event
 
-event::source_ref o. event::source : "1 via event_queue"
-
 class event::subscription {
    +handler: event::handler_ref
-   +source: event::source_ref
+   +source: size_t
 }
 
 class event::event_queue {
    +allocate_source_token(): size_t
    +allocate_handler_token(): size_t
 
-   +get_handlers_for(const event::token_pair& source): list<event::handler_ref>
-   +get_sources_for(const event::token_pair& handler): list<event::source_ref>
+   +get_handlers_for(const event::token_pair& source): set<event::handler_ref>&
+   +get_sources_for(const event::token_pair& handler): set<size_t>&
 
    +has_handlers(const event::token_pair&): bool
    +has_sources(const event::token_pair&): bool
@@ -46,13 +38,16 @@ class event::event_queue {
    +free_handler(const event::token_pair&)
    +free_source(const event::token_pair&)
 
-   +unregister(const event::subscription&)
+   +reference_free_handler(const shared_ptr<event::handler_base> &)
+   +unreference_free_handler(size_t)
 
-   +{static} global_event_queue(): event::event_queue&
+   +lock_handler(size_t): shared_ptr<event::handler_base>
+
+   +unregister(const event::subscription&)
 }
 
-event::event_queue *--- event::source_ref : "creates and manages"
-event::event_queue *--- event::handler_ref : "creates and manages"
+event::event_queue *--- event::handler_ref : "0..*"
+event::event_queue o... event::source_base : "by ID 0..*"
 
 class event::source_base {
    -p_token: size_t
@@ -63,17 +58,17 @@ class event::source_base {
    +source_base(const source_base) = delete
    #source_base(source_base&&)
 
-   #event_source_token(): size_t
+   +event_source_token(): size_t
 }
 
-class event::source<Event> {
+class event::source<Event...> {
    +register_handler(event::handler<Event>&): event::subscription
    +unregister_handler(event::handler<Event>&)
 
    +fire(const Event&)
 }
 
-event::source_base <|-- event::source : "protected virtual"
+event::source_base <|-- event::source : "private"
 
 class event::subscribable<Event> {
    subscribable(event::source<Event>&)
@@ -111,25 +106,16 @@ event::source <|-- event::broadcaster
 event::source --o event::subscribable : "0..1 (no source / subscribable to source)"
 
 note "token_pair is a pair of source/handler token ID \n (size_t) and type_index (event type)" as N1
-note "_ref objects act as handles into the handler/source \nlists for fast removal/insertion" as N2
+note "a global singleton of event_queue exists" as N2
 note "subscription objects are handles for a single\n source-->handler subscription" as N3
 
-event::multi_source --|> event::source : "Events..."
-
-class event::multi_source<Events...> {
-   +register_handler(event::handler<Events>&): event::subscription...
-   +unregister_handler(event::handler<Events>&)...
-
-   +fire(const Events&)...
-}
-
-class event::function_handler<Event> {
+class event::function_wrapper_handler<Event> {
 	-func: std::function<void(const Event&)>
 
-	+function_handler(std::function<void(const Event&)> &&)
+	+function_wrapper_handler(std::function<void(const Event&)> &&)
 
 	+{abstract} on(const Event&)
 }
 
-event::handler <|-- event::function_handler
+event::handler <|-- event::function_wrapper_handler
 @enduml

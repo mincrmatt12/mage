@@ -11,8 +11,11 @@ class draw::camera {
    +view_transform: math::mat3
    +clipping: math::aabb
 
+   +adjust_to_viewport: bool
+   +preserve_width: bool
+   +preserve_both: bool
+
    +world_clip_box(): math::aabb
-   +render_scene(draw::canvas& target, entity::scene&)
 }
 
 class draw::character {
@@ -20,9 +23,21 @@ class draw::character {
    +r: uint8_t
    +g: uint8_t
    +b: uint8_t
-   +attr: uint16_t
-   +height: int16_t
+   +br: uint8_t
+   +bg: uint8_t
+   +bb: uint8_t
+   +m: bool
 }
+
+class draw::local_camera {
+	+referencing: camera
+
+	+get_transform(): camera
+	#{abstract} on_attach()
+}
+
+entity::component <|-- draw::local_camera
+draw::local_camera *-- draw::camera : "1, local coords"
 
 abstract class draw::canvas {
    +width: const size_t
@@ -48,7 +63,7 @@ abstract class draw::canvas {
 draw::canvas <|-- draw::basic_subcanvas
 draw::canvas <|-- draw::memory_backed_canvas 
 draw::canvas <|-- draw::memory_backed_subcanvas 
-draw::canvas *- draw::character : "width*height"
+draw::character --* draw::canvas : "width*height"
 
 entity::component <|-- draw::renderer 
 
@@ -62,29 +77,46 @@ class draw::renderer {
    +rendered() : event::subscribable<event::empty_event>
 }
 
+class draw::z_buffer {
+   +width: const size_t
+   +height: const size_t
+
+   +at(size_t x, size_t y): int16_t&
+}
+
+class draw::z_buffer_proxy {
+	+at(size_t x, size_t y): draw::character&
+	
+	-x: const size_t
+	-y: const size_t
+	-draw_hgt: int16_t
+	-buf: draw::canvas&
+	-target: draw::canvas&
+	-junk: draw::character
+}
+
+draw::canvas -o draw::z_buffer_proxy : "1"
+draw::z_buffer --o draw::z_buffer_proxy : "1"
+
 class draw::render_target {
-   +texture: draw::canvas&
+   +texture: draw::z_buffer_proxy&
    +texture_map : math::mat3
    +view_map : math::mat3
 }
 
-draw::render_target o-- draw::canvas : "1"
+draw::render_target o-- draw::z_buffer_proxy : "1"
 
 draw::renderer *-- draw::renderable : "1..*"
-
-enum draw::rounding_mode {
-   PreserveSize
-   PreservePosition
-}
 
 abstract class draw::renderable {
    +{abstract} draw(draw::render_target&) = 0
    +{abstract} get_bounding_box() : const math::aabb& = 0
-   +{abstract} get_rounding_mode() : draw::rounding_mode
 
    +enabled: bool
-   +z_pos: int16_t
+   +height: int16_t
 }
+
+entity::must_have_box <|-- draw::renderable
 
 draw::renderable <|-- draw::fill_renderable
 draw::renderable <|-- draw::texture_renderable
@@ -99,24 +131,64 @@ class draw::fill_renderable {
 
 class draw::texture_renderable {
    +box: math::aabb
-   +content: unique_ptr<const draw::canvas>
+   +content: shared_ptr<const draw::texture>
 
    +{abstract} draw(draw::render_target&)
    +{abstract} get_bounding_box(): const math::aabb&
 }
 
+draw::texture_renderable o- draw::texture
+
 entity::behaviour <|-- draw::despawn_if_offscreen
 
 class draw::despawn_if_offscreen {
-   +timeout: const unsigned = 10;
+   +timeout: const unsigned = 10
+   +entire_tree: int = 0
 
    #{abstract} tick()
    #{abstract} on_attach()
 
    +{abstract} on(const event::empty_event&)
+   +{abstract} on(const entity::new_component_event&)
 }
 
-"event::handler" <|-- draw::despawn_if_offscreen : "handler<event::empty_event>"
+"event::handler" <|-- draw::despawn_if_offscreen : "handler<event::empty_event>\nhandler<entity::new_component_event>"
+
+entity::behaviour <|--- draw::animator 
+class draw::animator {
+	+period: double = 0.05
+	+freeze_on_disable: bool = true
+	
+	animator(vector<shared_ptr<renderable>> &&)
+
+	+disable_all()
+
+	#{abstract} tick()
+	#{abstract} on_disable()
+
+	-frames: vector<shared_ptr<renderable>>
+}
+
+draw::renderable --o draw::animator : "1..*"
+
+abstract class draw::texture {
+	+{abstract} get_image(): shared_ptr<const canvas> = 0
+}
+
+class draw::raw_texture extends draw::texture 
+class draw::raw_texture {
+	+raw_texture(const draw::canvas&)
+
+	+{abstract} get_image(): shared_ptr<const canvas> 
+
+	-cnvs: shared_ptr<draw::memory_backed_canvas>
+}
+
+draw::memory_backed_canvas --* draw::raw_texture : "1, texture content"
+
+class draw::monochrome_texture extends draw::raw_texture 
+class draw::paletted_texture extends draw::raw_texture 
+class draw::map_texture extends draw::raw_texture 
 
 class ui::environment_cfg {
    +screen: ui::screen_backend *
@@ -133,10 +205,15 @@ ui::environment_cfg o-- ui::timebase_backend : "1"
 abstract class ui::screen_backend {
    +{abstract} begin_frame(): draw::canvas& = 0
    +{abstract} end_frame()
+
+   +{abstract} estimate_aspect_ratio(): double
 }
 
 abstract class ui::timebase_backend {
    +{abstract} loop() = 0;
+
+   +{abstract} tick_hz(): double
+   +{abstract} delta_t_seconds(): double
 }
 
 enum ui::input_state {
@@ -144,25 +221,33 @@ enum ui::input_state {
    Released,
    Held,
    Unpressed
+}
 
-   +operator bool()
+class ui::key_event {
+	+key: ui::k_key
+	+is: ui::input_state
+	+modifiers: ui::k_modifier
 }
 
 abstract class ui::input_backend {
-   +{abstract} key_state(int keycode): ui::input_state = 0
-   +{abstract} mouse_button_state(int mousebutton): ui::input_state = 0
+   +{abstract} key_state(ui::k_code key): ui::input_state = 0
+   +{abstract} key_events(): vector<ui::key_event> = 0
+
+   +{abstract} mouse_button(ui::m_button button): ui::input_state = 0
    +{abstract} mouse_pos(): math::vec2 = 0
+
+   +{abstract} supports_key_held(): bool
+   +{abstract} supports_mouse(): bool
+
+   +{abstract} wants_to_exit(): bool
 }
 
-ui::screen_backend <|-- ui::ncurses_backend
-ui::input_backend <|-- ui::ncurses_backend
-ui::timebase_backend <|-- ui::ncurses_backend
+ui::screen_backend <|--- ui_ncurses::terminal
+ui::input_backend <|--- ui_ncurses::terminal
+ui::timebase_backend <|-- ui_ncurses::terminal
 
-class ui::ncurses_backend {
-   -active_canvas: unique_ptr<ui::terminal_canvas>
-   -last_keystates: ui::input_state[]
-   -last_mousestates: ui::input_state[]
-   -last_mousepos: math::vec2
+class ui_ncurses::terminal {
+   -active_canvas: unique_ptr<ui_ncurses::terminal_canvas>
 
    +{abstract} begin_frame(): draw::canvas&
    +{abstract} end_frame()
@@ -170,55 +255,154 @@ class ui::ncurses_backend {
    +{abstract} loop() = 0
 
    +{abstract} key_state(int keycode): ui::input_state
-   +{abstract} mouse_button_state(int mousebutton): ui::input_state
+   +{asbtract} key_events(): vector<ui::key_event>
+
+   +{abstract} supports_mouse(): bool
+   +{abstract} mouse_button(int mousebutton): ui::input_state
    +{abstract} mouse_pos(): math::vec2
+
+   +{abstract} wants_to_exit(): bool
+   +{abstract} delta_t_seconds(): double
 }
 
-draw::memory_backed_canvas <|-- ui::terminal_canvas 
+draw::memory_backed_canvas <|-- ui_ncurses::terminal_canvas 
 
-class ui::terminal_canvas {
+class ui_ncurses::terminal_canvas {
    +sync_with_curses()
 }
 
 class ui::UI {
-   -UI()
+   +UI(draw::canvas& root)
    +UI(const UI&) = delete;
    +UI(UI&&) = default;
-   --panel stack--
+   -- window size enforcement --
+   bool require_size(int width, int height)
 
-   +open_vsplit(size_t height, bool from_bottom=true)
-   +open_hsplit(size_t width, bool from_right=true)
+   -- panel stack --
+
+   +open_vsplit(int height, bool from_bottom=true)
+   +open_hsplit(int width, bool from_right=true)
    +next_split()
-   +close_split()
+   +close()
 
-   +open_window(size_t x, size_t y, size_t w, size_t h)
-   +close_window()
+   +open_window(int x, int y, int w, int h)
+   +open_centred(int w, int h)
+   +open_frame(int x, int y, int w, int h)
    -- camera-based drawing--
 
    +fill_with_scene(const draw::camera&, entity::scene&)
+   +fill_with_scene_framed(const draw::camera&, entity::scene&)
+
+   +viewport_to_world(math::vec2 viewport): math::vec2
    -- text line-based drawing--
 
-   +add_text<Args...>(Args&& ...formattables)
-   +add_text_centred<Args...>(Args&& ...formattables)
-   +add_text_rightaligned<Args...>(Args&& ...formattables)
+   +add_text<Args...>(const Args& ...formattables)
+   +add_center_text<Args...>(const Args& ...formattables)
+   +add_right_text<Args...>(const Args& ...formattables)
    +same_line()
+   +next_line()
+
+   +print_text<Args...>(const Args& ...formattables)
+   +formatted_size<Args...>(const Args& ...formattables)
 
    -- text attributes --
-   +text_r(): uint8_t&
-   +text_g(): uint8_t&
-   +text_b(): uint8_t&
-   +text_attr(): uint32_t&
+   +text_r: uint8_t
+   +text_g: uint8_t
+   +text_b: uint8_t
 
    -- manual text positioning--
 
-   +set_cursor(math::ivec2)
-   +get_cursor(): math::ivec2
+   +cursor_pos(): math::ivec2&
+   +tab(x: int)
+   +hcenter()
+   +vcenter()
+   +hright()
+   +hleft()
 
    +get_panel_size(): math::ivec2
+   +underlying(): draw::canvas&
 
-   +{static} UI begin_entire_frame()
-   +{static} UI begin_subframe(draw::canvas& frame)
+   +highlight_outline(uint8_t r, uint8_t g, uint8_t b)
 }
 
-ui::ncurses_backend *- ui::terminal_canvas : "0/1"
+abstract class ui::pane_record {
+	+{abstract} current_canvas(): draw::canvas& = 0
+	+curs: ui::cursor
+
+	#pane_record(ui::pane_record& parent)
+	#pane_record(draw::canvas& parent)
+
+	#parent_canvas: draw::canvas&
+}
+
+class ui::root_record extends ui::pane_record
+class ui::split_record extends ui::pane_record
+class ui::split_record {
+	+split_record(ui::pane_record&, int dim, int split, bool from_end)
+
+	+{abstract} current_canvas(): draw::canvas&
+	+next_split()
+
+	#do_update_split(): unique_ptr<draw::canvas>
+
+	#split_buffer: unique_ptr<draw::canvas>
+	#second_split: bool
+	#pos: const int
+}
+
+class ui::vsplit_record extends ui::split_record
+class ui::hsplit_record extends ui::split_record
+
+class ui::floating_record extends ui::pane_record
+class ui::floating_record {
+	+floating_record(ui::pane_record& parent, int x, int y, int w, int h, bool fill=true)
+	+{abstract} current_canvas(): draw::canvas&
+
+	-buf: unique_ptr<draw::canvas>
+}
+
+ui::UI *- ui::pane_record : "1..*, stack"
+
+ui_ncurses::terminal *- ui_ncurses::terminal_canvas : "0/1"
+
+abstract class ui_sdl::bitmap_font {
+	+{abstract} load_font_into_memory(): ui_sdl::surf_ptr = 0
+	+{abstract} get_glyph_box(char): SDL_Rect = 0
+	+{abstract} get_glyph_size(): SDL_Rect = 0
+}
+
+class ui_sdl::font_vga816 extends ui_sdl::bitmap_font
+class ui_sdl::font_vga914 extends ui_sdl::bitmap_font
+
+class ui_sdl::window_backend {
+   -canvas: unique_ptr<draw::memory_backed_canvas>
+   -fnt: bitmap_font *
+
+   +{abstract} begin_frame(): draw::canvas&
+   +{abstract} end_frame()
+   +{abstract} estimate_aspect_ratio(): double
+
+   +{abstract} loop() = 0
+
+   +{abstract} key_state(int keycode): ui::input_state
+   +{asbtract} key_events(): vector<ui::key_event>
+
+   +{abstract} supports_mouse(): bool
+   +{abstract} supports_key_held(): bool
+
+   +{abstract} mouse_button(int mousebutton): ui::input_state
+   +{abstract} mouse_pos(): math::vec2
+
+   +{abstract} wants_to_exit(): bool
+
+   +{abstract} tick_hz(): double
+   +{abstract} delta_t_seconds(): double
+}
+
+ui::screen_backend <|--- ui_sdl::window_backend
+ui::input_backend <|--- ui_sdl::window_backend
+ui::timebase_backend <|--- ui_sdl::window_backend
+
+ui_sdl::window_backend o- ui_sdl::bitmap_font : "1"
+
 @enduml

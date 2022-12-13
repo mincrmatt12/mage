@@ -6,11 +6,11 @@ skinparam classAttributeIconSize 0
 
 title namespace mage::entity
 
-entity::scene *- entity::entity : 0..*
-entity::game_system -* entity::scene : 0..*, indexed by type
+entity::scene *-- entity::entity : 0..*
+entity::scene *- entity::game_system : 0..*, indexed by type
 entity::entity *-- entity::component : 0..*, indexed by type
 
-entity::may_have_box <|-- entity::has_bounding_box
+entity::may_have_box <|-- entity::must_have_box
 
 abstract class entity::may_have_box {
 	+{abstract} get_bounding_box(): math::aabb = 0
@@ -19,24 +19,26 @@ abstract class entity::may_have_box {
 	+{static} template<iterator<may_have_box> Iter> aggregate(Iter begin, Iter end): math::aabb
 }
 
-abstract class entity::has_bounding_box {
+abstract class entity::must_have_box {
 	+{abstract} get_bounding_box(): math::aabb = 0
 	+{abstract} has_bounding_box(): bool
 }
 
+std::enable_shared_from_this <|-- entity::entity
+
 class entity::entity {
-   #parent: entity::entity *
-   #children: vector<entity::entity *>
-   #components: multimap<type_index, shared_ptr<entity::component>>
+   -parent: weak_ptr<entity::entity>
+   -children: vector<shared_ptr<entity::entity>>
+   -components: multimap<type_index, shared_ptr<entity::component>>
 
    +lookup_component<is_component Component>(): Component *
-   +lookup_components<is_component Component>(): pair<iterator to component, iterator to component>
+   +lookup_components<is_component Component>(): util::subrange<component iterators>
 
    +component_count(): size_t
    +component_count<is_component Component>(): size_t
 
-   +attach_component(shared_ptr<entity::component>)
-   +detach_component(entity::component *)
+   +attach_component(const shared_ptr<entity::component> &)
+   +create_component<is_component Component>(Args... &&args): Component *
 
    +{abstract} get_bounding_box(): math::aabb
 
@@ -44,22 +46,44 @@ class entity::entity {
    +world_transform() : math::mat3
    +local_transform() : math::mat3
 
+   +position() : math::vec2&
+   +scale() : math::vec2&
+   +angle() : double&
+
    +kill()
    +is_dead() : bool
+   +is_spawned(): bool
+   +is_alive(): bool
 
-   +spawn()
-   +spawn_tree()
+   +spawn(scene * sc, entity_collection *ec)
+   +spawn_tree(scene * sc, entity_collection *ec)
 
-   +add_child(entity::entity *)
-   +get_children(): const vector<entity::entity *>&
+   +get_children(): util::subrange<const shared_ptr<entity> iterator>
+   +set_parent(entity *new_parent)
 
    +ticked() : event::subscribable<entity::tick_event>
-
    +killed() : event::subscribable<entity::killed_event>
    +spawned() : event::subscribable<entity::spawned_event>
+   +component_added(): event::subscribable<entity::new_component_event>
+   +component_removed(): event::subscribable<entity::del_component_event>
 }
 
-entity::has_bounding_box <|-- entity::entity
+class entity::entity_collection {
+	#entities: list<shared_ptr<entity::entity>>
+	#killed_pending_cleanup: deque<entities::iterator>
+
+	#garbage_collect_entities()
+
+	+spawn(shared_ptr<entity::entity>&&): entities::iterator
+	+remove(entites::iterator)
+
+   +entity_removed() : event::subscribable<entity::killed_event>
+   +entity_added() : event::subscribable<entity::spawned_event>
+   +component_added(): event::subscribable<entity::new_component_event>
+   +component_removed(): event::subscribable<entity::del_component_event>
+}
+
+entity::must_have_box <|-- entity::entity
 
 abstract class entity::component {
    -parent: entity::entity *
@@ -76,25 +100,25 @@ abstract class entity::component {
 entity::may_have_box <|-- entity::component
 
 abstract class entity::behaviour {
-   #enabled: bool
+   -p_enabled: bool
 
-   +is_enabled() : bool
+   +enabled() : bool
    +set_enabled(bool)
 
    +{abstract} on(const entity::tick_event&)
 
    #{abstract} tick() = 0
+   #{abstract} on_enable()
+   #{abstract} on_disable()
+
+   #{abstract} on_attach()
 }
 
 entity::component <|-- entity::behaviour
 
 event::handler <|-- entity::behaviour : "handler<entity::tick_event>"
 
-class entity::entity_search_params {
-   +only_holding_component: const type_info *
-   +inside_box: math::aabb
-   +use_inside_box: bool
-}
+entity::entity_collection <|-- entity::scene : "private"
 
 abstract class entity::scene {
    +run()
@@ -102,21 +126,30 @@ abstract class entity::scene {
    +{static} get_active_scene() : entity::scene&
    +lookup_system<System>() : System&
 
-   +get_entities(const entity::entity_search_params&) : vector<entity::entity *>
+   +get_entities(): util::subrange<const shared_ptr<entity::entity>>
+   +get_entities_in_box(const math::aabb&): vector<entity *>
+   +template<is_component Component> get_entities_in_box(const math::aabb&): vector<entity *>
 
    +spawn(shared_ptr<entity::entity>&&)
    +spawn_tree(shared_ptr<entity::entity>&&)
 
    +ticked() : event::subscribable<entity::tick_event>
 
-   +component_added() : event::subscribable<entity::new_component_event>
-   +component_removed() : event::subscribable<entity::del_component_event>
-   +entity_added() : event::subscribable<entity::spawned_event>
-   +entity_removed() : event::subscribable<entity::killed_event>
+   +seconds_since_start(): double
+
+   +using component_added()
+   +using component_removed() 
+   +using entity_added()
+   +using entity_removed()
 
    #attach_system<System, Args...>(Args&& ...) : System&
-
    #{abstract} loop() = 0
+   #{abstract} wants_to_exit()
+   #{abstract} on_child_exited()
+
+   #start_child_scene(const shared_ptr<entity::scene>&)
+
+   #ticking_entities : bool
 }
 
 abstract class entity::game_system {

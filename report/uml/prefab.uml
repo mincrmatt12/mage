@@ -1,0 +1,55 @@
+@startuml
+set namespaceSeparator ::
+skinparam style strictuml
+skinparam groupInheritance 2
+skinparam classAttributeIconSize 0
+skinparam genericDisplay old
+
+title namespace mage::prefab
+
+abstract class prefab::entity_factory {
+	+{abstract} supports_layering(): bool
+	+{abstract} build(shared_ptr<entity::entity> &on) = 0
+
+	shared_ptr<entity::entity> complete_build()
+}
+
+class prefab::box extends prefab::entity_factory
+class prefab::border_collision extends prefab::entity_factory
+class prefab::add_child_factory extends prefab::entity_factory
+class prefab::add_child_factory  {
+	+inner: shared_ptr<prefab::instance>
+
+	+{abstract} build(shared_ptr<entity::entity> &on)
+}
+
+asset::asset_provider <|-- prefab::disk_prefab_adapter : "asset_provider<prefab::entity_factory>"
+
+prefab::add_child_factory *-- prefab::instance : "1"
+
+class prefab::prefab extends prefab::entity_factory
+class prefab::prefab {
+	+{abstract} supports_layering(): bool
+	+{abstract} build(shared_ptr<entity::entity> &on)
+	
+	-loaded_holder: data::serializer
+}
+
+class prefab::instance {
+	+efs: vector<shared_ptr<const prefab::entity_factory>>
+	+added: vector<shared_ptr<entity::component>>
+	+extra_children: vector<shared_ptr<entity::entity>>
+
+	+position: math::vec2
+	+scale: math::vec2
+	+angle: double
+
+	+create_entity_tree(): shared_ptr<entity::entity>
+}
+
+prefab::instance o- prefab::entity_factory : "0..*"
+prefab::instance *- entity::entity : "0..*"
+prefab::instance *- entity::component : "0..*"
+
+prefab::prefab *-- data::serializer : "1, manages loaded parameters"
+@enduml

@@ -1,13 +1,15 @@
 ---
-geometry: margin=0.5in
+geometry: margin=1in
 title: MAGE Design Report
 subtitle: CS246E Final Project
 author: Matthew Mirvish
+colorlinks: true
+linkcolor: blue
 ---
 
 # Introduction
 
-My submission for the final project is the "MAGE"^[the Matthew ASCII Game Engine; because if I've poured a week or two of effort into it it's getting my name slapped on it], an entity-component-system based
+My submission for the final project is "MAGE"^[the Matthew ASCII Game Engine; because if I've poured a week or two of effort into it it's getting my name slapped on it], an entity-component-system based
 game engine aimed at creating games with ascii-style graphics. I have created two different games using it; one is called "orber", a top-down collectathon where the player must collect all orbs in each level
 while avoiding various hazards. The other is "bouncer" in which the player can only move by gravity or by clicking to launch projectiles which teleport the player wherever they hit the level -- the objective
 is simply to reach the end of the level.
@@ -19,8 +21,8 @@ functionality that the programmer may wish to use (rendering, collision, physics
 with `SDL2` being preferred for its more flexible input events. The engine also provides a few built-in test programs as well as various "tool" executables which are used during game compilation for things like
 generating fonts for the SDL backend, converting human-readable game assets into an optimized binary format, or packaging game assets directly into a C++ source file for inclusion in a binary.
 
-Each game is in its own directory with its own private `Makefile` (the root one submitted to Marmoset just recursively calls the two game Makefiles and copies the result to a prominent location), a `src` tree for
-game code and a `res` tree for game assets (textures, levels, prefabs). During game compilation (see Build Infrastructure) the `res` tree is either packaged into the binary (and at the very least a path to
+Each game is in its own directory with its own private `Makefile` (the one submitted to Marmoset in the root directory just sets a few variables up correctly and includes the game-specific one), a `src` tree for
+game code and a `res` tree for game assets (textures, levels, prefabs). During game compilation (see [Build Infrastructure]) the `res` tree is optionally packaged into the binary (and at the very least a path to
 it is defined as a preprocessor macro) to allow the binary to be as self-contained as possible.
 
 # Design
@@ -33,7 +35,7 @@ everything in one big design section, but with subheadings for the different sub
 The MAGE engine is based on a version of the entity-component-system engine design paradigm. All scenes in the engine are comprised of a tree of "entities" (a concrete final class) where the actual functionality is provided
 by a collection of abstract "component" objects -- the only data all entities hold on their own is a local transform (position/rotation/scale), their parent/children entities and their scene.
 Components on their own still don't do very much: their only useful entry point is a hook called when attached to an entity, where they can do things like
-register event handlers (see Event System). The real utility of the component system is how they can be accessed by other code. Each entity keeps track of the derived types (via `typeid`) of all its attached
+register event handlers (see [Event System]). The real utility of the component system is how they can be accessed by other code. Each entity keeps track of the derived types (via `typeid`) of all its attached
 components in a multimap and provides fast access to them through a `lookup_component(s)<>` method, as well as events for things like "spawned into scene"; "killed"; "component added" and "ticked".
 
 In addition to keeping track of its position/orientation in the world, each entity is also responsible for keeping track of its bounding box. This box is computed as the sum of all the bounding boxes
@@ -72,7 +74,7 @@ inside that box to characters) instead of manually checking which parts of the p
 invisible as well as a `height` member for setting the visual height of the object (which is separate from the collision system).
 
 The rendering pipeline is designed to be called into by an `entity::scene` subclass' `loop` method. After deciding on a location to the draw the scene, the game programmer simply calls `mage::draw::draw_scene` with
-the target canvas, a camera and the scene. Alternatively, they can use the `UI` wrapper (see UI System). Whichever way the game enters `draw_scene`, it will enumerate all entities within the camera's clipping box,
+the target canvas, a camera and the scene. Alternatively, they can use the `UI` wrapper (see [UI System]). Whichever way the game enters `draw_scene`, it will enumerate all entities within the camera's clipping box,
 filter for those which have `renderer` components, collect all the `renderables` contained in them, transform their bounding box into screen space and finally give them a render target with the subregion of the screen
 they're expected to draw to.
 
@@ -165,12 +167,13 @@ does jumping, for example).
 ## Data Handling
 
 One of the big tasks that most games have to tackle at some point is data loading and saving. In a lot of games, this comes about as level loading, but can also be things like progress save files. MAGE tries to
-help the game programmer by providing a robust data serialization library in the `data` library. It's made up of three layers: the `value_t` layer which is a basic key-value structure (implemented as an
+help the game programmer by providing a robust data serialization system in the `data` library. It's made up of three layers: the `value_t` layer which is a basic key-value structure (implemented as an
 extended `std::variant`, so you get the benefit of visitor pattern access with the ability to do tagged-union style queries), the ADL layer which implements saving/loading of types known at compile time, and
 the object layer, which handles serialization of arbitrary polymorphic types with cross-references. 
 
-The `value_t` layer is mostly uninteresting, although it does contain two parsers/serializers: one for a JSON-ish plain-text format and one for a binary format. The engine comes with a tool to convert between the two. The
-ADL layer, as its name suggests, is implemented with ADL: any type that wants to be convertible to/from the `value_t` layer should expose a `from_value_t` and `to_value_t` function, as well as a default constructor.
+The `value_t` layer is mostly uninteresting, although it does contain two parsers/serializers: one for a vaguely JSON-like plain-text format and one for a custom binary format. The engine comes with a tool to 
+convert between the two. The ADL layer, as its name suggests, is implemented with ADL: any type that wants to be convertible to/from the `value_t` layer should expose a `from_value_t` and `to_value_t` function, 
+as well as a default constructor.
 
 The definition of the `from_value_t` and `to_value_t` functions is simplified by the `MAKE_*_LOADER` macros:
 
@@ -192,7 +195,7 @@ Similar macros exist for enums, as well as a version that works outside of a cla
 
 The more interesting layer is the object layer. Any object which wishes to be dynamically creatable via the object layer should declare a public type called `params_t` which is directly convertible via ADL (and which
 inherits from `params_base`), as well as a static function `create_from_params` that can convert from that parameter object into a new shared pointer to the actual object. If the type supports serialization as well
-as serialization, it can provide a member `serialize_to_params` that constructs a unique pointer to the parameter object. Finally, in a source file, a global object of type `register_serializable<object, base1, base...>` is created
+as deserialization, it can provide a member `serialize_to_params` that constructs a unique pointer to the parameter object. Finally, in a source file, a global object of type `register_serializable<object, base1, base...>` is created
 with the name of the object as a parameter.
 
 The object layer enables data of the form 
@@ -214,13 +217,15 @@ to be directly loaded into a `serializer` instance, from which queries can be ma
 a serializer can be passed arbitrary objects via `add_object` and the result serialized out to a `value_t`.
 
 Cross references are handled by the `data::shared_ref` or `data::unique_ref` objects (which are themselves directly convertible by ADL), 
-which can be used as `serializer.resolve_reference(ref)` to get a `shared_ptr`. Unique references _are_ supported, but only insofar as verifying 
-only one deserialized object refers to it -- it still returns a `shared_ref` for implementation reasons.
+which can be used as `serializer.resolve_reference(ref)` to get a `shared_ptr`, or by constructing from an existing `shared_ptr` during serialization. 
+Unique references _are_ supported, but only insofar as verifying only one (de)serialized object refers to it -- it still uses a `shared_ref` for implementation reasons.^[The obvious one is that `shared_ptr<void>`
+is a much better behaved class in terms of polymorphic deleters, and the more subtle reason is that during serialization the serializer needs to ensure objects it's writing don't disappear.]
 
 Internally, the `register_serializable` template creates a subclass of `schema_base` which it then puts into a global registry. The `schema_base` sort of acts as a type-erased factory for both the parameter objects
-and the real objects, as well as a source of "is base of" information and type-erased dynamic_cast. 
+and the real objects, as well as a source of "is base of" information and type-erased dynamic_cast. This information is required both during loading to check if an object is of the correct type, and also during
+saving to check instance identity by address equality in the presence of multiple bases.
 
-`serializer` objects also support "external references", which are like the `@5` syntax for internal references but query a `external_resolver` for the object instead of directly creating it through the schema registry.
+`serializer` objects also support "external references", which are like the `@5` syntax for internal references but query a `external_resolver` for the object by name instead of directly creating it through the schema registry.
 `serializer` will only let you load const pointers through external references, which allows implementations to cache returned values. The library keeps track of a global "default external resolver" 
 which can be set by the game programmer while still allowing specific `serializer` instances to use different resolvers. The main implementer of `external_resolver` (and what most games will set as the default) 
 is the asset management system, described next. 
@@ -259,8 +264,13 @@ level contents.
 
 ## Build Infrastructure
 
-The engine itself has a makefile, `engine/engine.mk` which is designed to be `include`-d by
-a game to build the engine. There is also a `engine/game.mk` which can be included instead of `engine.mk` to automatically setup the entire game and engine build & link process.
+MAGE's make system is made up of two `include`-able Makefiles: `engine.mk` and `game.mk`. `engine.mk` is responsible for compiling the engine libraries and archiving them into static libraries, as well as compiling
+various tools used during game compilation. One complication is dealing with fonts for the SDL backend: I don't depend on anything being installed on the system, and so two copies of the public domain VGA BIOS fonts
+are bundled with the engine and converted to bitmaps during compilation. The resulting bitmaps are then put into generated code and linked into the engine using the `font2src` tool. The other two tools, `bin2text` and
+`makehive` are used in conjunction with the asset system to bundle game assets into game binaries while making a release build.
+
+`game.mk` is designed as the main entry point for specific game Makefiles. It uses the targets exposed by `engine.mk` to let game programmers automatically package game assets into their game's binary by just listing
+the folders containing assets and their format.
 
 ## Other Components
 
@@ -273,15 +283,50 @@ There are a few libraries I have still not described:
 
 # Differences from Plan
 
-A couple of things changed between the plan and the final project: 
-
-- Games changed from racing/platforming to the "orber" and "bouncer" examples submitted. I did this because I didn't have any good ideas for either of those games, and also they would have requires more creative
+- Games changed from racing/platforming to the "orber" and "bouncer" examples submitted. I did this because I didn't have any good ideas for either of those games, and also they would have required more creative
   work for a minimally viable product.
-- The event implementation changed from relying entirely on virtual inheritance to just using it for handlers (to save memory)
-- The data, asset and prefab libraries were added.
+- A variety of methods changed name; I probably had reasons at the time but those reasons have evaporated at some point before writing the report (although the bounding volume classes changed names because I failed to
+  notice that I had reused the class name as a method)
+- A few singletons implemented by static method became external globals.
+- The event implementation changed from relying entirely on virtual inheritance to just using it for handlers (to save memory, as each supported event would necessitate a separate vtable)
+- The data, asset and prefab libraries were added as bonus features, as was the SDL backend. Originally, I was going to prioritize SDL far less but it turned out to become the core backend because of curses' lack of 
+  support for detecting held keys, as well as its poor handling of colour.
+- The ability to remove components from an entity was itself removed as it turned out to be unnecessary.
+- The design of collision response was adjusted to make the implementation simpler (collision response routines now get given objects representing the situation as _if_ the collision occurred, instead of having to 
+  compute it from a passed position, for example).
+- A built-in animator class was provided, as it turns out it _is_ rather common for things to change appearance without changing shape, even if the "change" is just tweaking colours.
 
 # Final Question
 
+> What would you have done differently if you had the chance to start over?
 
+I'm tempted to say I should have completely discarded my original design and just gone for a simple obvious implementation of the project requirements. Doing so would have likely taken far less time, resulted
+in an engine with more functional `ncurses` support (although in fairness what my engine _does_ provide meets the requirements in that mode) and given me more time to make visually interesting bonus features.
+That being said, I also know that if I _had_ gone for a simple design I probably would have written "I should have made it cool" here instead, because once I come up with an interesting idea I have a hard
+time letting go of it.
 
-# Conclusion
+More honestly, I should have started earlier. Some of the engine design still has remnants of prior ideas for bonus features that I didn't get a chance to implement, and it's made what I _have_ finished a bit
+weird in places. One of these is the requirement for all entities to have bounding volumes. I had planned with this in mind in case I tried to do an efficient spatial index (probably some kind of quadtree)
+which would have required `scene` to know exactly how large every entity is, but in the final engine no such optimization exists. 
+
+Another such remnant is the entire data serialization system: the two stage parameter-object
+mechanism is designed entirely around a potential interactive level editor. With some minor tweaking to the `serializer` API, the parameter objects could be exposed directly to an editor module which could
+use `dynamic_cast` (or similar mechanisms) to check for some kind of "interact with editor" interface. This would allow for live editing along with the possibility to directly start the engine with the changes.
+As it currently exists, the games _do_ support live-reloading of levels via the serialization system, it's just that you have to write them in a text editor instead of with direct graphical feedback (although that's
+still orders of magnitude easier than having to recompile every time you change the level, especially because the rest of the game state gets preserved between reloads).
+
+# Final Notes
+
+There are a few miscellaneous logistics things I wanted to point out in the report:
+
+- `valgrind` likes to complain about SDL's use of X11 and OpenGL. I have checked thoroughly and nowhere does my _own_ stuff leak, however depending on the OpenGL driver in use valgrind will still
+  complain about various things. Everything my engine uses is handled by shared and unique pointers (including the SDL assets, which are managed by using a custom deleter with unique pointers) and
+  so should not be able to leak.
+- This project requires a fairly recent compiler to work. The student servers' version of _clang only_ will compile fine, however their version of GCC has some bugs related to class-template-argument-deduction
+  in the context of non-type template parameter arguments (specifically, how it deals with it in the presence of dependent names) the fix for which isn't present on the student servers. If you want to compile
+  it offline, you'll need at least clang 13 or GCC 12, as well as SDL2, FreeType2 (only used during compilation to read the font data) and of course ncurses (although `orber` does not actually use it)
+- If you want to test out the live-level reloading functionality, be aware that the binaries generated will look for content on the filesystem based on where it was _at compile time_ with an absolute path. You
+  can use various command line flags to fix this (try `--help`).
+- As noted earlier, the fonts used in SDL mode are public domain, however there is slightly more nuance to it than that. The specific packaging (in ttf form) that I've used is licensed under Creative Commons,
+  with information present in the `engine/res/font/LICENSE.vga.txt` and `engine/res/font/COPYRIGHT.vga.txt` files.
+- The UML PDF is _massive_. So much so that `evince` has a hard time zooming in on it -- if you're using Linux-y PDF viewers, I'd recommend okular to view it.

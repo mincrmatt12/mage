@@ -1,0 +1,238 @@
+@startuml
+set namespaceSeparator ::
+skinparam style strictuml
+skinparam groupInheritance 2
+skinparam classAttributeIconSize 0
+skinparam genericDisplay old
+
+title namespace mage::{data, asset}
+
+class data::params_base
+
+class data::wrapper_params<T> extends data::params_base
+class data::empty_params extends data::params_base
+
+class data::ref_t {
+	+key: size_t
+}
+
+class data::extern_ref_t {
+	+key: std::string
+}
+
+class data::ref<T, Policy> {
+	+ref()
+
+	+ref(shared or weak ptr to T>)
+
+	+ref(data::ref_t deserialized)
+	+ref(data::extern_ref_t deserialized)
+
+	+is_loaded(): bool
+}
+
+data::ref <|-- data::shared_ref : "with Policy = Shared"
+data::ref <|-- data::weak_ref : "with Policy = Weak"
+data::ref <|-- data::unique_ref : "with Policy = Unique"
+
+class data::serializer:record {
+	+params: unique_ptr<data::params_base>
+	+loaded: shared_ptr<void>
+	+saved: unique_ptr<data::value_t>
+	+resolved_schema: const data::schema_base *
+}
+
+"data::serializer:record" *- data::params_base : "1"
+"data::serializer:record" o-- data::schema_base : "1"
+
+abstract class data::schema_base {
+	+name: const std::string
+	
+	+{abstract} load_params(const data::value_t&, data::serializer&): unique_ptr<data::params_base> = 0
+	+{abstract} resolve_object(const data::params_base *, data::serializer&): shared_ptr<void> = 0
+
+	+{abstract} supports_serializing(): bool = 0
+
+	+{abstract} create_params(const void *obj, data::serializer&) = 0
+	+{abstract} store_params(const data::params_base *, data::serializer&) = 0
+
+	+{abstract} get_type(): const std::type_info& = 0
+
+	+{abstract} number_of_bases(): size_t = 0
+	+{abstract} get_base_type(size_t idx): const std::type_info& = 0
+	+{abstract} get_base_address(const void* obj, const std::type_info& ti): uintptr_t = 0
+}
+
+class data::schema_registry {
+	-name_map: unordered_map<string, std::type_index>
+	-schema_map: map<std::type_index, unique_ptr<data::schema_base>>
+
+	friend of free lookup_schema_for function
+
+	-{static} get_schema_registry(): data::schema_registry&
+}
+
+data::schema_registry *- data::schema_base : "many, indexed by type/name"
+
+class data::register_serializable<T> {
+	creates subclass of schema_base and registers it with schema_registry in constructor
+}
+
+class data::external_resolver {
+	+{abstract} resolve_external_reference(const std::type_info& desired_type, const data::extern_ref_t& ert): shared_ptr<const void>
+}
+
+std::variant <|-- data::value_t
+
+class data::value_t {
+	basic tagged union value type, using variant for visiting
+	holds null, int, double, bool, string, and anything listed as subclass
+	subnodes are held via unique_ptr
+
+	+as_visitable(): std::variant&
+	+as_number<numeric Result>(): Result
+
+	+operator bool()
+	+holds_subnode(): bool
+	+holds_subnode_of<is_node T>(): bool
+	+as_subnode<is_node T>(): T&
+}
+
+data::value_t <|-- data::ref_t
+data::value_t <|-- data::extern_ref_t
+data::value_t <|-- data::node
+data::value_t <|-- data::collection_node
+data::value_t <|-- data::object_node
+
+data::node *-- data::value_t : "0..*, key/value"
+data::collection_node *-- data::value_t : "0..*"
+data::object_node *-- data::value_t : "1, object params"
+
+class data::node {
+	+data: unordered_map<string, data::value_t>
+}
+
+class data::collection_node {
+	+data: vector<data::value_t>
+}
+
+class data::object_node {
+	+type_name: string
+	+key: size_t
+	+data: value_t
+}
+
+class data::serializer {
+	-records: unordered_map<size_t, data::serializer:record>
+	-address_aliases: unordered_map<uintptr_t, size_t>
+	-file_order: list<size_t>
+
+	-external_source: data::external_resolver *
+
+	-load_typed_object_into(const data::object_node&, data::serializer:record&)
+	-instantiate_record(data::serializer:record&)
+
+	+serializer(data::external_resolver *er=default_external_source())
+	+reset()
+
+	--loading API--
+	+load_from(const data::collection_node&)
+
+	+read_parameters_from(const data::collection_node&)
+	+instantiate_loaded_parameters()
+	+clear_loaded()
+
+	+for_all_loaded<Base, Func>(Func&&)
+	+single_loaded<Base>(): shared_ptr<Base>
+
+	--saving API--
+	+add_object<Base>(Base *b)
+	+write_to(): data::collection_node
+
+	--reference resolving--
+	+resolve_reference(const data::ref<T>&): shared/weak ptr to T
+	+register_reference(const data::ref<T>&): size_t
+}
+
+data::serializer *-- "data::serializer:record" : "0..*"
+data::serializer o- data::external_resolver : "1"
+
+class asset::asset_manager extends data::external_resolver
+
+enum asset::blob:kind {
+	BlobFStream,
+	BlobMemory
+}
+
+enum asset::blob:fmt {
+	FmtBinaryMAGE,
+	FmtPlainMAGE,
+	FmtUnknown
+}
+
+class asset::blob {
+	+backed_by: const asset::blob::kind
+	+file_format: const asset::blob::fmt
+	+file_name: const std::string
+
+	+get_as_stream(): istream&
+	+get_as_memory(): util::subrange<const uint8_t*>
+
+	-strm: unique_ptr<istream>
+	-begin: const uint8_t *
+	-end: const uint8_t *
+}
+
+abstract class asset::raw_asset_provider {
+	+{abstract} get_type(): const std::type_info& = 0
+	+{abstract} load_from(asset::blob&): shared_ptr<const void> = 0
+}
+
+abstract class asset::asset_provider<Asset> {
+	+{abstract} get_type(): const std::type_info& 
+	+{abstract} load_from(asset::blob&): shared_ptr<const void>
+
+	#{abstract} do_load_from(asset::blob&): shared_ptr<const Asset> = 0
+}
+
+asset::raw_asset_provider <|-- asset::asset_provider
+
+asset::asset_provider <|-- asset::basic_single_deserializer 
+asset::asset_provider <|-- asset::basic_raw_deserializer 
+
+class asset::basic_single_deserializer<Requesting, Loading> {
+	uses data::serializer::single_loaded to find a Loading to convert to Requesting
+
+	#{abstract} do_load_from(asset::blob&): shared_ptr<const Requesting>
+}
+
+class asset::basic_raw_deserializer<Requesting, Loading> {
+	uses adl from_value_t to generating Loading to convert to Requesting
+
+	#{abstract} do_load_from(asset::blob&): shared_ptr<const Requesting>
+}
+
+class asset::packed_asset {
+	+ptr: const uint8_t *
+	+len: const size_t
+	+name: const char *
+	+ffmt: const asset::blob::fmt
+}
+
+class asset::asset_manager {
+	+{abstract} resolve_external_reference(const std::type_info& desired_type, const data::extern_ref_t& ert): shared_ptr<const void>
+
+	+add_converter(unique_ptr<asset::raw_asset_provider> &&rap)
+	+add_search_path(const std::filesystem::path&, const std::string& virtual_path, asset::blob::fmt fmt=FmtPlainMAGE) 
+	+add_hive(const asset::packed_asset * (*find_asset)(const std::string&))
+
+	+load<Result> shared_ptr<const Result>(const std::string& name)
+	+read(const std::string& name): asset::blob
+	+reset_cache()
+
+	+{static} default_instance(): asset::asset_manager&
+}
+
+asset::asset_manager *-- asset::raw_asset_provider : "0..*, indexed by get_type()"
+
+@enduml

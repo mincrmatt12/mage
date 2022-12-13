@@ -11,37 +11,68 @@ enum collide::collision_type {
    CollisionCircle
 }
 
+entity::must_have_box <|-- collide::collider
+
 class collide::collider {
    +kind: collide::collision_type
    +box: math::aabb
-   +z_pos: int16_t
+
+   +layer: int16_t
+   +depth: int16_t
+
+   +honors_transform: bool
 
    +overlaps(const collide::collider&): bool
-   +overlaps(const math::aabb&): bool
    +inside(const math::vec2&): bool
 
-   +scan(const collide::collider& target, const math::vec2& offset, math::vec2& remaining_offset, math::vec2& hit_normal): bool
+   +overlaps_layer(const collide::collider&): bool
+   +scan(const collide::collider& target, const math::vec2& offset, double& travelled, math::vec2& hit_normal): bool
+
+   +world_collider(const math::mat3& world_transform): collide::collider
+
+   +{abstract} get_bounding_box() : math::aabb
 }
 
 entity::component <|-- collide::collidable 
+entity::may_have_box <|-- collide::collider_holder
 
-class collide::collidable {
+class collide::collider_holder {
    +add_collider(const collide::collider&): collide::collider&
    +add_collider(collide::collider&&): collide::collider&
-   +remove_collider(const collide::collider*)
 
-   +get_colliders(): const list<collide::collider>&
+   +get_colliders(): util::subrange<iterator to collider>
 
-   +overlaps(const collide::collider&): bool
-   +overlaps(const collide::collidable&): bool
-   +overlaps(const math::aabb&, bool local_coordinates=false): bool
-   +inside(const math::vec2&, bool local_coordinates=false): bool
-
-   +get_bounding_box() : math::aabb
-   +has_bounding_box() : bool
+   +{abstract} get_bounding_box() : math::aabb
+   +{abstract} has_bounding_box() : bool
 }
 
-collide::collidable *-- collide::collider : "1..*"
+collide::collider_holder <|-- collide::collidable 
+
+class collide::collidable {
+   +get_intersecting_collidables(const math::mat3& offset={}): set<collidable *>
+
+   +{abstract} get_bounding_box() : math::aabb
+   +{abstract} has_bounding_box() : bool
+}
+
+collide::collider_holder *-- collide::collider : "1..*"
+
+entity::behaviour <|-- collide::trigger
+collide::collider_holder <|-- collide::trigger
+
+class collide::trigger_event {
+	+src: collide::trigger *
+	+because: collide::collidable *
+}
+
+class collide::trigger {
+   +touched(): event::subscribable<collide::trigger_event>
+
+   #{abstract} tick()
+
+   +{abstract} get_bounding_box() : math::aabb
+   +{abstract} has_bounding_box() : bool
+}
 
 entity::game_system <|-- phys::physics_params
 
@@ -55,9 +86,17 @@ class phys::simulated_motion {
    +velocity: math::vec2
    +collision_response: shared_ptr<const phys::collision_response>
    +has_gravity: bool
+
    -params: const phys::physics_params *
-   
+   -accumulated_gravity: math::vec2
+
    #{abstract} tick()
+
+   -- gravity handling --
+
+   +on_ground(): bool
+   +add_gravity_impulse(math::vec2)
+   +reset_gravity()
 }
 
 phys::simulated_motion o- phys::physics_params : "1"
@@ -69,15 +108,24 @@ enum phys::response_type {
 }
 
 abstract class phys::collision_response {
-   +{abstract}respond(collide::collidable& moving, collide::collidable& hit, math::vec2 pos, math::vec2 moved_offset, math::vec2& new_offset, math::vec2& new_velocity, math::vec2 hit_normal) : response_type = 0
+   +{abstract}respond(collide::collidable& moving_object, collide::collidable& hit_object, math::vec2& eph_vel_vec, math::vec2& cont_vel_vec, const math::vec2& normal, bool idempotent=true) : response_type = 0
+   +{abstract}will_ignore(const collide::collidable& moving, const collide::collidable& hit): bool
 }
 
+phys::collision_response <|-- phys::halt_response
+phys::collision_response <|-- phys::die_response
 phys::collision_response <|-- phys::stop_response
 phys::collision_response <|-- phys::bounce_response
 phys::collision_response <|-- phys::slide_response
 phys::collision_response <|-- phys::event_response
 
 class phys::stop_response {
+   +{abstract}respond(...): phys::response_type
+}
+class phys::die_response {
+   +{abstract}respond(...): phys::response_type
+}
+class phys::halt_response {
    +{abstract}respond(...): phys::response_type
 }
 class phys::bounce_response {
@@ -93,20 +141,6 @@ class phys::event_response {
    +collided(): event::subscribable<phys::collided_event>
    +{abstract}respond(...): phys::response_type
 }
-
-entity::behaviour <|-- phys::move_towards_point
-
-class phys::move_towards_point {
-   +speed: double
-   +target: math::vec2
-   
-   +reached_target(): event::subscribable<event::empty_event>
-   #{abstract} tick()
-
-   -simulated_motion: phys::simulated_motion *
-}
-
-phys::simulated_motion -o phys::move_towards_point : "1"
 
 phys::simulated_motion o-- phys::collision_response : "1, shared (no state)"
 

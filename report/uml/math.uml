@@ -45,10 +45,7 @@ class math::mat3 {
 	+{static} scale(const math::vec2&): mat3
 	+{static} rotate(double): mat3
 
-	+decompose(math::vec2& trans, math::vec2& scale, double& ang)
 	+translation(): math::vec2
-	+scaling(): math::vec2
-	+rotation(): double
 
 	+operator*=(const math::mat3&): mat3&
 	+operator*(const math::mat3&): mat3
