@@ -280,6 +280,8 @@ There are a few libraries I have still not described:
   handling axis-aligned bounding boxes.
 - the `util` library, which contains a single type: `util::subrange` which is a highly limited backport of the C++20 `std::ranges::subrange` (since the version available on student linux is broken) used to
   return collections of objects without returning mutable references to their containers.
+- the `bhv` library (not shown in the UML) which contains a few `entity::behaviour` subclasses to do common things. One is a generic "dumb motion" component
+  which will update an entities position/scale/rotation via a sin/linear/periodic linear function. The other will kill an entity after a specified delay.
 
 # Differences from Plan
 
@@ -315,6 +317,9 @@ use `dynamic_cast` (or similar mechanisms) to check for some kind of "interact w
 As it currently exists, the games _do_ support live-reloading of levels via the serialization system, it's just that you have to write them in a text editor instead of with direct graphical feedback (although that's
 still orders of magnitude easier than having to recompile every time you change the level, especially because the rest of the game state gets preserved between reloads).
 
+Finally, I probably would have replaced the collidable/collider pair with just a single collider type as it's implemented as a tagged union and not polymorphism. The current API requires shuffling around a lot
+of information about entity transforms to deal with local coordinates and is somewhat clunky.
+
 # Final Notes
 
 There are a few miscellaneous logistics things I wanted to point out in the report:
@@ -330,3 +335,4 @@ There are a few miscellaneous logistics things I wanted to point out in the repo
 - As noted earlier, the fonts used in SDL mode are public domain, however there is slightly more nuance to it than that. The specific packaging (in ttf form) that I've used is licensed under Creative Commons,
   with information present in the `engine/res/font/LICENSE.vga.txt` and `engine/res/font/COPYRIGHT.vga.txt` files.
 - The UML PDF is _massive_. So much so that `evince` has a hard time zooming in on it -- if you're using Linux-y PDF viewers, I'd recommend okular to view it.
+  Also, the same conventions as used in the plan UML apply: underlined methods are static, italicised are virtual, italicised with `= 0` are pure virtual.

@@ -119,9 +119,18 @@ abstract class draw::renderable {
 entity::must_have_box <|-- draw::renderable
 
 draw::renderable <|-- draw::fill_renderable
+draw::renderable <|-- draw::point_renderable
 draw::renderable <|-- draw::texture_renderable
 
 class draw::fill_renderable {
+   +box: math::aabb
+   +content: draw::character
+
+   +{abstract} draw(draw::render_target&)
+   +{abstract} get_bounding_box(): const math::aabb&
+}
+
+class draw::point_renderable {
    +box: math::aabb
    +content: draw::character
 
@@ -332,7 +341,11 @@ abstract class ui::pane_record {
 	#pane_record(ui::pane_record& parent)
 	#pane_record(draw::canvas& parent)
 
+	#{abstract} get_local_offset(): math::ivec2
+
 	#parent_canvas: draw::canvas&
+
+	-parent_offset: const math::ivec2
 }
 
 class ui::root_record extends ui::pane_record

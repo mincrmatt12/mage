@@ -7,8 +7,7 @@ skinparam classAttributeIconSize 0
 title namespace mage::{collide, phys}
 
 enum collide::collision_type {
-   CollisionBox,
-   CollisionCircle
+   CollisionBox
 }
 
 entity::must_have_box <|-- collide::collider
