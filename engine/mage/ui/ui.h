@@ -21,13 +21,22 @@ namespace mage::ui {
 		virtual ~pane_record() {};
 		virtual draw::canvas& current_canvas() = 0;
 
+		math::ivec2 get_screen_offset() {
+			return parent_offset + get_local_offset();
+		}
+
 		cursor curs{{}, {}, *this};
 
 	protected:
-		pane_record(pane_record& parent) : parent_canvas(parent.current_canvas()) {};
+		pane_record(pane_record& parent) : parent_canvas(parent.current_canvas()), parent_offset(parent.get_screen_offset()) {};
 		pane_record(draw::canvas& parent) : parent_canvas(parent) {};
 
+		virtual math::ivec2 get_local_offset() {
+			return {};
+		}
+
 		draw::canvas& parent_canvas;
+		const math::ivec2 parent_offset{};
 	};
 
 	struct root_record : pane_record {
@@ -65,6 +74,10 @@ namespace mage::ui {
 		}
 
 	protected:
+		math::ivec2 get_local_offset() override {
+			return second_split ? math::ivec2{pos + 1, 0} : math::ivec2{};
+		}
+
 		std::unique_ptr<draw::canvas> do_update_split() override;
 	};
 
@@ -75,6 +88,10 @@ namespace mage::ui {
 		}
 
 	protected:
+		math::ivec2 get_local_offset() override {
+			return second_split ? math::ivec2{0, pos + 1} : math::ivec2{};
+		}
+
 		std::unique_ptr<draw::canvas> do_update_split() override;
 	};
 
@@ -88,6 +105,10 @@ namespace mage::ui {
 
 		draw::canvas & current_canvas() override {
 			return *buf;
+		}
+	protected:
+		math::ivec2 get_local_offset() override {
+			return 1;
 		}
 	private:
 		std::unique_ptr<draw::canvas> buf;
@@ -125,6 +146,7 @@ namespace mage::ui {
 		UI& operator=(const UI&) = delete;
 		UI& operator=(UI&&) = default;
 
+		// Check if the current pane size is at least the given size, if not draw an error message and return false.
 		bool require_size(int width, int height) {
 			if (get_pane_size().x < width || get_pane_size().y < height) {
 				add_text("window too small");
@@ -134,36 +156,44 @@ namespace mage::ui {
 			return true;
 		}
 		
+		// Split the screen into two sections, one above the other. If from_bottom is true, the height is used relative to the bottom of the screen.
 		void open_vsplit(int height, bool from_bottom=true) {
 			push<vsplit_record>(top(), height, from_bottom);
 		}
 
+		// Split the screen into two sections, one left of the other. If from_bottom is true, the height is used relative to the right of the screen.
 		void open_hsplit(int width, bool from_right=true) {
 			push<hsplit_record>(top(), width, from_right);
 		}
 
+		// Switch which pane of the current v/hsplit is active.
 		void next_split() {
 			dynamic_cast<split_record &>(top()).next_split();
 		}
 
+		// Open a floating window inside the current split.
 		void open_window(int x, int y, int w, int h) {
 			push<floating_record>(top(), x, y, w, h);
 		}
 
+		// Open a floating window inside the current split with filling in its contents (only drawing the frame)
 		void open_frame(int x, int y, int w, int h) {
 			push<floating_record>(top(), x, y, w, h, false);
 		}
 
+		// Open a window centered with the given w/h
 		void open_centred(int w, int h) {
 			auto wh = math::ivec2(w, h);
 			auto tl = get_pane_size() / 2 - wh / 2;
 			open_window(tl.x, tl.y, w, h);
 		}
 
+		// Close the last opened pane (split/window)
 		void close() {
 			pop();
 		}
 
+		// Colour to print text with.
 		uint8_t text_r{0xff}, text_g{0xff}, text_b{0xff};
 		// Set colour in one call
 		void set_text_fg(uint8_t r, uint8_t g, uint8_t b) {
@@ -172,7 +202,11 @@ namespace mage::ui {
 			text_b = b;
 		}
 
+		// Fill the current pane with a scene drawn from a camera.
 		void fill_with_scene(const draw::camera& cam, entity::scene& sc);
+		// Fill the current pane with a scene drawn from a camera with a frame.
+		//
+		// See also draw::draw_scene
 		void fill_with_scene_framed(const draw::camera& cam, entity::scene& sc);
 
 		// Print without newline
@@ -185,6 +219,7 @@ namespace mage::ui {
 			print_text(std::to_string(t));
 		}
 
+		// Length of formatted text.
 		template<typename T>
 			requires requires(const T& t) {
 				{std::to_string(t)} -> std::convertible_to<std::string>;
@@ -196,6 +231,7 @@ namespace mage::ui {
 			return text.size();
 		}
 
+		// Given a coordinate in the 
 		math::vec2 viewport_to_world(math::vec2 viewport) {
 			return last_known_scene_transform * (viewport - last_known_scene_pos);
 		}

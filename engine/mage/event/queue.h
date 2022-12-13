@@ -10,7 +10,9 @@
 
 namespace mage::event {
 	struct event_queue {
+		// Allocate an event source token ID
 		size_t allocate_source_token() {return ++source_id_counter;}
+		// Allocate an event handler token ID
 		size_t allocate_handler_token() {return ++handler_id_counter;}
 
 		std::set<handler_ref>& get_handlers_for(const token_pair& source) {return source_handler_lists[source];}
@@ -26,11 +28,15 @@ namespace mage::event {
 		void free_handler(const token_pair& t);
 		void free_source(const token_pair& t);
 
+		// Ensure the given handler is kept around until the last source it is subscribed to goes out of scope.
 		void reference_free_handler(const std::shared_ptr<handler_base> &fh);
+		// Remove the internal reference to the free floating handler with the given token ID.
 		void unreference_free_handler(size_t id);
 
+		// Return a shared pointer which will keep the given handler in scope (and thus iterators to it valid).
 		std::shared_ptr<handler_base> lock_handler(size_t id);
 
+		// Unregister a specific source-->handler subscription.
 		void unregister(const subscription& subscription_record);
 	private:
 		size_t source_id_counter{};

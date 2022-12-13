@@ -7,7 +7,7 @@
 #include "node.h"
 #include "serializer.h"
 
-// Core definitions for the "first-class" serialization system. Contains the interface which all serializable
+// Core definitions for the "first-class" object-layer serialization system. Contains the interface which all serializable
 // types must inherit from, as well as the interface to the registry of all serializable types.
 
 namespace mage::data {

@@ -27,6 +27,7 @@ namespace mage::math {
 			return mat3(by.x, 0, 0, by.y);
 		}
 
+		// Return the translation component of this matrix.
 		math::vec2 translation() const {
 			return {data[0][2], data[1][2]};
 		}

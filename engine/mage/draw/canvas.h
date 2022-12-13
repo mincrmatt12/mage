@@ -29,7 +29,7 @@ namespace mage::draw {
 		);
 	};
 
-	// A canvas is a rectangular non-owning span of character+attribute data used to place stuff onto the screen.
+	// A canvas is a rectangular possibly-owning (may be a subcanvas) span of character+attribute data used to place stuff onto the screen.
 	struct canvas {
 		virtual ~canvas() {};
 		canvas(size_t w, size_t h) : width(w), height(h) {}
@@ -56,16 +56,23 @@ namespace mage::draw {
 			return width*height;
 		}
 
+		// Return a new canvas which points to a subregion of the same character data.
 		std::unique_ptr<canvas> subcanvas(size_t x, size_t y, size_t w, size_t h);
+		// Copy the entire canvas into this canvas. Partial blits can be accomplished with subcanvas.
 		void blit(const canvas& other);
+		// Fill the entire canvas with the given character.
 		void fill(character other);
 
 	protected:
+		// These methods can be overriden to speed up the subcanvas/blit/fill operations if a more efficient representation is possible.
+		// They are only called if the input is deemed valid and don't need to check their parameters.
+
 		virtual std::unique_ptr<canvas> do_subcanvas(size_t x, size_t y, size_t w, size_t h);
 		virtual void do_blit(const canvas& other);
 		virtual void do_fill(character other);
 	};
 
+	// Subcanvas which just maintains a dumb reference to its containing canvas.
 	struct basic_subcanvas : canvas {
 		basic_subcanvas(canvas& p, size_t x, size_t y, size_t w, size_t h) : canvas(w, h), parent(p), x(x), y(y) {}
 
@@ -80,6 +87,7 @@ namespace mage::draw {
 		const size_t x, y;
 	};
 
+	// Canvas which stores its contents in an array.
 	struct memory_backed_canvas : canvas {
 		memory_backed_canvas(size_t w, size_t h) : canvas(w, h),
 			data(new character[w*h]) {};
@@ -99,6 +107,7 @@ namespace mage::draw {
 		std::unique_ptr<character[]> data;
 	};
 
+	// Canvas which stores its contents in a non-owned array, potentially with some nontrivial stride to support subregions.
 	struct memory_backed_subcanvas : canvas {
 		memory_backed_subcanvas(character * data, size_t stride, size_t w, size_t h) :
 			canvas(w, h), data(data), stride(stride) {};
@@ -109,12 +118,15 @@ namespace mage::draw {
 		const character & at(size_t x, size_t y) const override {
 			return data[x + y*stride];
 		}
+	protected:
+		std::unique_ptr<canvas> do_subcanvas(size_t x, size_t y, size_t w, size_t h) override;
 	private:
 		character * data;
 		const size_t stride;
 	};
 
-	// Helper to deal with height
+	// Helper to deal with height management: maintains information about the highest rendered
+	// character in a given canvas.
 	struct z_buffer {
 		z_buffer(size_t wid, size_t hgt) : width(wid), height(hgt), data(new int16_t[wid*hgt]) {
 			std::fill(data.get(), data.get() + (wid*hgt), INT16_MIN);
@@ -133,6 +145,8 @@ namespace mage::draw {
 		std::unique_ptr<int16_t[]> data;
 	};
 
+	// Wraps a canvas with a constant height and prevents access to it's contents directly if the target height is less than the
+	// recorded height.
 	struct z_buffer_proxy {
 		z_buffer_proxy(z_buffer& parent, size_t x, size_t y, canvas& tgt, int16_t draw_hgt) :
 			x(x), y(y), draw_hgt(draw_hgt), target(tgt), buf(parent) {}

@@ -27,11 +27,6 @@ namespace mage::math {
 		constexpr tvec2(const tvec2<J> &other) : 
 			x(other.x), y(other.y) {}
 
-		template<typename J>
-		constexpr operator tvec2<J>() const noexcept {
-			return {x, y};
-		}
-
 		// Lexicographic sort (useful for letting vec2 be a container key)
 		constexpr auto operator<=>(const tvec2& other) const noexcept {
 			return std::tie(x, y) <=> std::tie(other.x, other.y);
@@ -96,7 +91,7 @@ namespace mage::math {
 
 		template<typename J>
 		constexpr operator tvec2<J>() const noexcept {
-			return {x, y};
+			return tvec2<J>(x, y);
 		}
 
 		// Lexicographic sort (useful for letting vec3 be a container key)

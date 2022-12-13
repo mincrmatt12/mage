@@ -4,10 +4,10 @@
 
 namespace mage::ui {
 	enum struct input_state : uint8_t {
-		Unpressed,
-		Pressed,
-		Held,
-		Released
+		Unpressed, // Button is not being held
+		Pressed,   // Button was just presssed
+		Held,      // Button is being held
+		Released   // Button was just released
 	};
 
 	constexpr inline bool is_held(input_state i) {

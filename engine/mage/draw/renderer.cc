@@ -12,6 +12,7 @@ namespace mage::draw {
     auto renderer_serz = data::register_serializable<renderer, entity::component>("mage::draw::renderer");
     auto fill_renderable_serz = data::register_serializable<fill_renderable, renderable>("mage::draw::fill_renderable");
     auto tex_renderable_serz = data::register_serializable<texture_renderable, renderable>("mage::draw::texture_renderable");
+    auto p_renderable_serz = data::register_serializable<point_renderable, renderable>("mage::draw::point_renderable");
 
     void texture_renderable::draw(render_target &into) {
         auto img = texture->get_image();
@@ -22,5 +23,10 @@ namespace mage::draw {
                            std::clamp<size_t>(std::round(tpy), 0, img->height - 1)
             );
         });
+    }
+
+    void point_renderable::draw(render_target &into) {
+        math::ivec2 pos = into.view_map * params.box.mid();
+        if (into.texture.underlying().contains(pos)) into.texture.at(pos.x, pos.y) = params.content;
     }
 }

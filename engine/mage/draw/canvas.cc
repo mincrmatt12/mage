@@ -40,6 +40,10 @@ namespace mage::draw {
         return std::make_unique<memory_backed_subcanvas>(data.get() + x + y*width, width, w, h);
     }
 
+    std::unique_ptr<canvas> memory_backed_subcanvas::do_subcanvas(size_t x, size_t y, size_t w, size_t h) {
+        return std::make_unique<memory_backed_subcanvas>(data + x + y*stride, stride, w, h);
+    }
+
     void memory_backed_canvas::do_fill(character c) {
         std::fill_n(data.get(), size(), c);
     }

@@ -25,9 +25,11 @@ namespace mage::ui {
 	}
 
 	void UI::fill_with_scene(const draw::camera &cam, entity::scene &sc) {
+        last_known_scene_pos = top().get_screen_offset();
 		last_known_scene_transform = draw::draw_scene(top().current_canvas(), cam, sc);
 	}
 	void UI::fill_with_scene_framed(const draw::camera &cam, entity::scene &sc) {
+        last_known_scene_pos = top().get_screen_offset();
 		last_known_scene_transform = draw::draw_scene(top().current_canvas(), cam, sc, true);
 	}
 

@@ -66,6 +66,7 @@ namespace mage::event {
 		}
 	};
 
+	// Event handler which rebroadcasts any event it receives.
 	template<typename Event>
 	struct broadcaster : source<Event>, handler<Event> {
 		void on(const Event& e) override {
@@ -73,6 +74,8 @@ namespace mage::event {
 		}
 	};
 
+	// Wrapper around source which hides the fire() method and allows for default construction to represent "no events will be fired".
+	// Useful for abstract interfaces.
 	template<typename Event>
 	struct subscribable {
 		subscribable() {}

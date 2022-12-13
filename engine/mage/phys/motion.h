@@ -6,9 +6,13 @@
 #include "response.h"
 
 namespace mage::phys {
+	// Behaviour which moves an entity through a scene respecting colliders.
 	struct simulated_motion : entity::behaviour {
+		// Collision response implementation, used to determine what to do when a collision occurs.
 		std::shared_ptr<collision_response> response;
+		// If true, the global gravity term in the scene's physics_params system will be applied.
 		bool has_gravity = false;
+		// The current velocity of this object in units/s
 		math::vec2 velocity;
 
 		struct params_t : data::params_base {

@@ -189,6 +189,14 @@ namespace mage::data {
 	// Declare the given field name as an optional field
 #define POD_OPT_FIELD(f) ::mage::data::detail::field_spec(#f, &POD_T::f, true)
 
+	// Define free functions for use with ADL via to_value_t/from_value_t for the given enum, using
+	// the given member declarations from ENUM_MEMBER.
+	//
+	// Used as
+	//
+	// MAKE_ENUM_LOADER(my_enum,
+	//  ENUM_MEMBER(MyA), ENUM_MEMBER(MyB)
+	// );
 #define MAKE_ENUM_LOADER(type, ...) \
 	inline ::mage::data::value_t to_value_t(const type& p, ::mage::data::serializer &) { \
 		using ENUM_T = type; \

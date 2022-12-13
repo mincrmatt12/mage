@@ -5,22 +5,23 @@
 #include "mage/prefab/prefab.h"
 
 namespace mage::prefab {
+	// Creates a box, with optional collision and appearance.
 	struct box : entity_factory {
 		struct params_t : data::params_base {
 			math::vec2 size;
-			math::vec2 offset{};
+			math::vec2 offset{}; // offset from entity origin of center of box.
 
 			draw::character content;
 			// or, provide a texture
 			data::shared_ref<const draw::texture> from_tex;
 
-			int16_t r_height{};
-			int16_t c_height{};
+			int16_t r_height{}; // Render layer
+			int16_t c_height{}; // Collision layer
 			int16_t c_depth{1};
 
 			bool solid = true;
 			bool visible = true;
-			bool support_scale = false;
+			bool support_scale = false; // Whether or not to set the honors_transform flag on the created collider.
 
 			MAKE_POD_FRIEND_LOADER(params_t,
 				POD_FIELD(size),

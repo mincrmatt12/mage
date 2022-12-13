@@ -6,6 +6,7 @@
 #include "mage/event/queue.h"
 
 namespace mage::event {
+	// Wraps a callable as a handler for an event.
 	template<typename Event>
 	struct function_wrapper_handler : handler<Event> {
 		template<typename Func>
@@ -19,6 +20,10 @@ namespace mage::event {
 		std::function<void(const Event&)> func;
 	};
 
+	// Return a function wrapped as a function_wrapper_handler, registerd with the global event queue as a free handler.
+	//
+	// NOTE: if you do not subscribe it to any source you _must_ call global_event_queue.unreference_free_handler to avoid keeping
+	// it around until the program ends.
 	template<typename Event, typename Func>
 	[[nodiscard]] auto make_free_handler(Func&& f) {
 		auto res = std::make_shared<function_wrapper_handler<Event>>(std::forward<Func>(f));
@@ -26,6 +31,8 @@ namespace mage::event {
 		return res;
 	}
 	
+	// Return a function wrapped as an event handler that will unregister itself after it is called. The same
+	// caveats apply to the returned value as do to make_free_handler regarding leaks with free handlers.
 	template<typename Event, typename Func>
 	[[nodiscard]] auto make_one_time_handler(Func&& f) {
 		struct one_time_wrapper_handler : function_wrapper_handler<Event> {

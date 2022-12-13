@@ -7,6 +7,7 @@ namespace mage::entity {
 		virtual bool       has_bounding_box() const = 0;
 		virtual math::aabb get_bounding_box() const = 0;
 
+		// Return the minimally sized bounding box comprising all bounding boxes provided by the iterator's contents.
 		template<typename Iter>
 			requires requires (Iter i) {{**i} -> std::convertible_to<const may_have_box &>;}
 		static math::aabb aggregate(Iter begin, Iter end) {
@@ -20,6 +21,7 @@ namespace mage::entity {
 			return result;
 		}
 
+		// Return the minimally sized bounding box comprising all bounding boxes provided by the iterator's contents.
 		template<typename Iter>
 			requires requires (Iter i) {{*i} -> std::convertible_to<const may_have_box &>;}
 		static math::aabb aggregate(Iter begin, Iter end) {

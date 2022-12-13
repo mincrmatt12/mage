@@ -7,10 +7,12 @@
 #include "mage/asset/cvt.h"
 
 namespace mage::prefab {
-	// An instance of a given entity factory set.
+	// An instance of a given entity factory list.
 	struct instance {
 		std::vector<std::shared_ptr<const entity_factory>> efs;
+		// Components to add to the created entity.
 		std::vector<std::shared_ptr<entity::component>> added;
+		// Children to add to the created entity.
 		std::vector<std::shared_ptr<entity::entity>> extra_children;
 		// Transform of target entity.
 		math::vec2 position{};
@@ -54,6 +56,8 @@ namespace mage::prefab {
 	};
 
 	// Basic adapter types
+	
+	// Adds whatever a given `instance` produces as a child of the created entity.
 	struct add_child_factory : entity_factory {
 		using params_t = data::wrapper_params<data::shared_ref<instance>>;
 		std::shared_ptr<instance> inner;
@@ -75,8 +79,10 @@ namespace mage::prefab {
 		bool supports_layering() const override {return false;}
 		void build(std::shared_ptr<entity::entity> &on) const override;
 	private:
+		// This is mutable as we change its loaded entities (but not the parameters) but are still logically const.
 		mutable data::serializer loaded_collection_holder;
 
+		// Placed in prefab definition files to indicate the root entity, either coming from a prefab instance or from a raw entity.
 		struct root_marker {
 			struct params_t : data::params_base {
 				data::shared_ref<entity::entity> from_entity;
@@ -103,8 +109,10 @@ namespace mage::prefab {
 		static data::register_serializable<root_marker> rm_serz;
 	};
 	
+	// Find all entities and prefab instances in the given loader and add them to the scene.
 	void load_scene(data::serializer& loader, entity::scene& sc);
 
+	// asset_provider which resolves external references to entity factories as prefabs.
 	struct disk_prefab_adapter : mage::asset::asset_provider<entity_factory> {
 	protected:
 		std::shared_ptr<const entity_factory> do_load_from(asset::blob &from) override;

@@ -7,7 +7,6 @@
 #include "mage/ui/mcode.h"
 
 namespace mage::ui {
-
 	struct screen_backend {
 		virtual ~screen_backend() {};
 

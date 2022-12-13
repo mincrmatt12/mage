@@ -21,14 +21,17 @@ namespace mage::asset {
 		// Add a hive source to the asset manager -- function pointer that returns a pack::packed_asset *
 		void add_hive(const packed_asset * (*find_asset)(const std::string&));
 
+		// Load the asset with the given type and name.
 		template<typename Result>
 		std::shared_ptr<const Result> load(const std::string& name) {
 			return std::static_pointer_cast<const Result>(resolve_external_reference(typeid(Result), {name}));
 		}
 
+		// Search for and find a blob with the given name.
 		blob read(const std::string& name);
 		static asset_manager& default_instance();
 
+		// Reset the cache of preloaded assets; useful for implementing a "hot reload" functionality.
 		void reset_cache() {
 			cache.clear();
 		}

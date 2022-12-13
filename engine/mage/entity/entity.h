@@ -137,31 +137,38 @@ namespace mage::entity {
 			wrapper_iter _begin, _end;
 		};
 
+		// Find all components of the given type.
 		auto lookup_components(const std::type_info& component_type) {
 			return lookup_components_result<component, decltype(components)::iterator>(components.equal_range(component_type));
 		}
 
+		// Find all components of the given type.
 		auto lookup_components(const std::type_info& component_type) const {
 			return lookup_components_result<const component, decltype(components)::const_iterator>(components.equal_range(component_type));
 		}
 
+		// Find all components of the given type.
 		template<is_component Component>
 		auto lookup_components() {
 			return lookup_components_result<Component, decltype(components)::iterator>(components.equal_range(typeid(Component)));
 		}
 
+		// Find all components of the given type.
 		template<is_component Component>
 		auto lookup_components() const {
 			return lookup_components_result<const Component, decltype(components)::const_iterator>(components.equal_range(typeid(Component)));
 		}
 
+		// Count the nubmer of components of a given type.
 		template<is_component Component>
 		size_t component_count() const {
 			return component_count(typeid(Component));
 		}
+		// Count the nubmer of components total.
 		size_t component_count() const noexcept {
 			return components.size();
 		}
+		// Count the nubmer of components of a given type.
 		size_t component_count(const std::type_info& component_type) const {
 			return components.count(component_type);
 		}
@@ -285,6 +292,7 @@ namespace mage::entity {
 
 		// HELPERS
 
+		// Run the given function exactly once, either immediately if the entity has already spawned, or once the entity is spawned.
 		template<typename Func>
 			requires std::is_invocable_v<Func, entity *>
 		void run_once_spawned(Func&& func) {
@@ -357,8 +365,10 @@ namespace mage::entity {
 			return res;
 		}
 
+		// Change the parent of this entity to the new_parent.
 		void set_parent(entity *new_parent);
 
+		// Return a set of all child entities.
 		auto get_children() const {
 			return util::subrange(children.begin(), children.end());
 		}

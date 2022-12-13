@@ -163,9 +163,11 @@ namespace mage::data {
 		// interface for deserialization.
 		void load_from(const collection_node& cn);
 
+		// Load only the parameter objects from the given collection of object_nodes without instantiating any objects.
 		void read_parameters_from(const collection_node& cn);
+		// Instantiate all the objects loaded from read_parameters_from
 		void instantiate_loaded_parameters();
-
+		// Unreference any objects loaded from instantiate_loaded_parameters
 		void clear_loaded();
 
 		// Add an arbitrary object to be serialized to the serializer.
@@ -194,6 +196,7 @@ namespace mage::data {
 			}
 		}
 
+		// Return the necessarily single instance loaded of the given type.
 		template<typename Base>
 		std::shared_ptr<Base> single_loaded() {
 			std::shared_ptr<Base> res{};

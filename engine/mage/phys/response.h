@@ -37,6 +37,7 @@ namespace mage::phys {
 		virtual bool will_ignore(const collide::collidable& moving_object, const collide::collidable& hit_object) const {return false;}
 	};
 
+	// Kills the moving object whenever it runs into anything.
 	struct die_response : collision_response {
 		die_response() {}
 
@@ -51,6 +52,7 @@ namespace mage::phys {
 		}
 	};
 
+	// Stops the moving entity in place for the duration of the frame (i.e. if the collider moves out of the way the entity will continue)
 	struct stop_response : collision_response {
 		stop_response() {}
 
@@ -64,6 +66,8 @@ namespace mage::phys {
 			return response_type::Reacted;
 		}
 	};
+
+	// Stops the moving entity in place while setting its velocity to zero.
 	struct halt_response : collision_response {
 		halt_response() {}
 
@@ -78,6 +82,8 @@ namespace mage::phys {
 			return response_type::ReactedWithNewVelocity;
 		}
 	};
+
+	// Slides the moving entity along the normal of the collision (responds like the bog-standard motion in first-person games)
 	struct slide_response : collision_response {
 		slide_response() {}
 
@@ -91,6 +97,8 @@ namespace mage::phys {
 			return response_type::Reacted;
 		}
 	};
+
+	// Bounces the entity with perfect elasticity off of whatever it collides with.
 	struct bounce_response : collision_response {
 		bounce_response() {}
 
@@ -105,6 +113,8 @@ namespace mage::phys {
 			return response_type::ReactedWithNewVelocity;
 		}
 	};
+
+	// Fires an event whenever a collision occurs, deferring the actual response to another response object.
 	struct event_response : collision_response {
 		std::shared_ptr<collision_response> base;
 
@@ -131,6 +141,11 @@ namespace mage::phys {
 			res->base = s.resolve_reference(p);
 			return res;
 		}
+		
+		bool will_ignore(const collide::collidable &moving_object, const collide::collidable &hit_object) const override {
+			return base->will_ignore(moving_object, hit_object);
+		}
+
 	private:
 		event::source<evt::collided_event> events;
 	};

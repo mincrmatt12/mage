@@ -14,17 +14,18 @@
 namespace mage::data {
 	namespace detail {
 		// The format is very simple. Each value_t is represnted as a one byte type code (see type_code) followed by its contents.
+		// Varints are stored LSB first in chunks of 7 bits, with the 8th bit being a continuation flag.
 
 		enum type_code : uint8_t {
 			TypeNull = 0, // Null has no content.
 			TypeInt = 1, // Int is followed by a 64-bit unsigned integer encoded in little-endian.
 			TypeDouble = 2, // Double is followed by a 64-bit IEEE-754 double encoded in little-endian.
 			TypeBool = 3, // Bool is followed by a single byte of either 0/1.
-			TypeStr = 4, // Str is followed by a 64-bit unsigned length + the contents of the string.
-			TypeRef = 5, // Ref is followed by a 64-bit unsigned reference key ID.
-			TypeComp = 6, // A compound is followed by a 64-bit unsigned length, then that many pairs of strings and values.
-			TypeObj = 7, // An object declaration is encoded as a 64-bit key ID, the type name as a string and then the value for the params.
-			TypeColl = 8, // A collection/array is stored as a 64-bit length followed by that many values.
+			TypeStr = 4, // Str is followed by a varint unsigned length + the contents of the string.
+			TypeRef = 5, // Ref is followed by a varint unsigned reference key ID.
+			TypeComp = 6, // A compound is followed by varintbit unsigned length, then that many pairs of strings and values.
+			TypeObj = 7, // An object declaration is encoded as a varint key ID, the type name as a string and then the value for the params.
+			TypeColl = 8, // A collection/array is stored as a varint length followed by that many values.
 			TypeExtern = 9, // An external reference is stored like a string.
 		};
 
@@ -53,9 +54,20 @@ namespace mage::data {
 				return res;
 			}
 
+			// Read a variable int size, used for lengths
+			size_t read_varint() {
+				size_t result = 0;
+				uint8_t c; int pos = 0;
+				do {
+					c = get_primitive<uint8_t>();
+					result |= c << (pos++ * 7);
+				} while (c & 0x80);
+				return result;
+			}
+
 			// Read a string.
 			std::string get_string() {
-				auto length = get_primitive<uint64_t>();
+				auto length = read_varint();
 				std::string result; result.reserve(length);
 				while (length--) {
 					if (pos == end) throw format_error("EOF in string");
@@ -79,12 +91,12 @@ namespace mage::data {
 					case TypeStr:
 						return value_t{get_string()};
 					case TypeRef:
-						return value_t{ref_t{get_primitive<uint64_t>()}};
+						return value_t{ref_t{read_varint()}};
 					case TypeExtern:
 						return value_t{extern_ref_t{get_string()}};
 					case TypeComp:
 						{
-							auto length = get_primitive<uint64_t>();
+							auto length = read_varint();
 							auto res = value_t::new_compound();
 							auto& comp = res.as_subnode<node>();
 							comp.data.reserve(length);
@@ -99,14 +111,14 @@ namespace mage::data {
 						{
 							auto res = value_t::new_object();
 							auto& obj = res.as_subnode<object_node>();
-							obj.key = get_primitive<uint64_t>();
+							obj.key = read_varint();
 							obj.type_name = get_string();
 							obj.data = read_value();
 							return res;
 						}
 					case TypeColl:
 						{
-							auto length = get_primitive<uint64_t>();
+							auto length = read_varint();
 							auto res = value_t::new_array();
 							auto& comp = res.as_subnode<collection_node>();
 							comp.data.reserve(length);
@@ -144,13 +156,23 @@ namespace mage::data {
 
 			// Store the given string.
 			void store_string(const std::string& s) {
-				store_primitive<uint64_t>(s.size());
+				store_varint(s.size());
 				pos.write(s.data(), s.size());
 			}
 
 			// Store a type_code enum value.
 			void store_tc(type_code tc) {
 				store_primitive<uint8_t>(static_cast<uint8_t>(tc));
+			}
+
+			// Write a varint (used for size)
+			void store_varint(size_t vi) {
+				do {
+					uint8_t low = (vi & 0x7f);
+					vi >>= 7;
+					if (vi) low |= 0x80;
+					pos.write((char *)&low, 1);
+				} while (vi);
 			}
 
 			// Store the given value recursively.
@@ -173,12 +195,12 @@ namespace mage::data {
 					}
 					else if constexpr (std::is_same_v<T, ref_t>) {
 						store_tc(TypeRef);
-						store_primitive<uint64_t>(x.key);
+						store_varint(x.key);
 					}
 					else if constexpr (std::is_same_v<T, std::unique_ptr<node>>) {
 						store_tc(TypeComp);
 						const node& comp = *x;
-						store_primitive<uint64_t>(comp.data.size());
+						store_varint(comp.data.size());
 						for (const auto& [key, val] : comp.data) {
 							store_string(key);
 							write_value(val);
@@ -187,14 +209,14 @@ namespace mage::data {
 					else if constexpr (std::is_same_v<T, std::unique_ptr<object_node>>) {
 						store_tc(TypeObj);
 						const object_node& ob = *x;
-						store_primitive<uint64_t>(ob.key);
+						store_varint(ob.key);
 						store_string(ob.type_name);
 						write_value(ob.data);
 					}
 					else if constexpr (std::is_same_v<T, std::unique_ptr<collection_node>>) {
 						store_tc(TypeColl);
 						const collection_node& coll = *x;
-						store_primitive<uint64_t>(coll.data.size());
+						store_varint(coll.data.size());
 						for (const auto& v : coll.data) {
 							write_value(v);
 						}

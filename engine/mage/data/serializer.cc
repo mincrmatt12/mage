@@ -43,6 +43,7 @@ namespace mage::data {
     }
 
 	void serializer::load_typed_object(const object_node& on) {
+        if (records.contains(on.key)) throw format_error("duplicate object #" + std::to_string(on.key));
 		file_order.push_back(on.key);
 		auto& record = records[on.key];
         load_typed_object_into(on, record);

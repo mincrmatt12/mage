@@ -13,6 +13,7 @@ namespace mage::entity {struct scene;}
 namespace mage::draw {
 	struct camera;
 
+	// Something that can be drawn to the screen.
 	struct renderable : entity::must_have_box {
 		virtual ~renderable() {};
 
@@ -27,6 +28,7 @@ namespace mage::draw {
 		int16_t height{};
 
 	protected:
+		// Intended to be used in derived classes's parameter objects to set the fields of the base.
 		struct base_params_t {
 			bool enabled = true;
 			int16_t height{};
@@ -34,19 +36,22 @@ namespace mage::draw {
 			MAKE_POD_FRIEND_LOADER(base_params_t, POD_OPT_FIELD(enabled), POD_OPT_FIELD(height));
 		};
 
+		// Updates the instance with base_params_t.
 		void update_with_parms(const base_params_t& bpt) {
 			enabled = bpt.enabled;
 			height = bpt.height;
 		}
 	};
 
+	// Declares that an entity has some visual appearance made of renderables.
 	struct renderer : entity::component {
+		// Add a renderable to the renderer.
 		void add_renderable(std::shared_ptr<renderable>&& r);
-		void remove_renderable(const renderable *which);
 
 		math::aabb get_bounding_box() const override;
 		bool has_bounding_box() const override {return !pieces.empty();}
 
+		// Set the height of all renderables contained in this renderer.
 		void set_all_height(int16_t to) {
 			for (auto& p : pieces) p->height = to;
 		}
@@ -65,7 +70,10 @@ namespace mage::draw {
 			return res;
 		}
 
+		// Fired by fire_rendered(), which is called by the engine every time a renderer appears on screen.
 		event::subscribable<event::empty_event> rendered() {return events;}
+
+		// Iterate over all the renderables in this renderer.
 		auto get_pieces() const {
 			return util::subrange(pieces.begin(), pieces.end());
 		}
@@ -81,6 +89,8 @@ namespace mage::draw {
 	};
 
 	// Some basic renderers:
+	
+	// Renderer which fills a box with a single character.
 	struct fill_renderable : renderable {
 		struct params_t : data::params_base {
 			math::aabb box;
@@ -106,6 +116,7 @@ namespace mage::draw {
 		math::aabb get_bounding_box() const override {return params.box;}
 	};
 
+	// Renderer which fills a box with a texture.
 	struct texture_renderable : renderable {
 		math::aabb box;
 		std::shared_ptr<const texture> texture;
@@ -128,5 +139,31 @@ namespace mage::draw {
 
 		void draw(render_target& into) override;
 		math::aabb get_bounding_box() const override {return box;}
+	};
+
+	// Renderer which draws a single character wherever the center of its box is.
+	struct point_renderable : renderable {
+		struct params_t : data::params_base {
+			math::aabb box;
+			character content;
+
+			renderable::base_params_t base{};
+
+			MAKE_POD_FRIEND_LOADER(params_t, POD_FIELD(box), POD_FIELD(content), POD_OPT_FIELD(base));
+
+			params_t() {}
+			params_t(const math::aabb& box, character c) : box(box), content(c) {}
+		} params;
+
+		point_renderable() {}
+		point_renderable(const math::aabb& box, character c) : params(box, c) {}
+		static std::shared_ptr<point_renderable> create_from_params(const params_t& pms, data::serializer &s) {
+			auto res = std::make_shared<point_renderable>(pms.box, pms.content);
+			res->update_with_parms(pms.base);
+			return res;
+		}
+
+		void draw(render_target &into) override;
+		math::aabb get_bounding_box() const override {return params.box;}
 	};
 };

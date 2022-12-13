@@ -5,9 +5,9 @@
 
 namespace mage::ui {
 	enum k_modifier : uint8_t {
-		KM_CAPITAL = 1,
+		KM_CAPITAL = 1, // Caps lock held
 
-		KM_SHIFT = 2,
+		KM_SHIFT = 2, // Shift held
 		KM_ALT = 4,
 		KM_CTRL = 8
 	};

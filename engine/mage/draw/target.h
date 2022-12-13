@@ -6,12 +6,15 @@
 
 namespace mage::draw {
 	struct render_target {
+		// Target proxy to draw characters into.
 		z_buffer_proxy& texture;
 		// Transform from canvas coordinates to local coordinates of the renderer/entity.
 		math::mat3 texture_map;
 		// Transform from local coordinates to canvas coordinates.
 		math::mat3 view_map;
 
+		// Runs a "shader routine" to compute each character in the final drawn image. The coordinates passed to it are scaled
+		// from 0-1 to fit in the given uv_box.
 		template<typename Func>
 		void draw_texture_mapped(const math::aabb &uv_box, Func&& func) {
 			for (size_t y = 0; y < texture.underlying().height; ++y) {

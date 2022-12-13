@@ -82,11 +82,10 @@ namespace mage::collide {
         if (kind == CollisionBox && target.kind == CollisionBox) {
             return box.overlaps(target.box);
         }
-        else if (kind == CollisionCircle && target.kind == CollisionCircle) {
-            auto distance = (target.box.mid() - box.mid()).length();
-            auto rads = (target.box.siz / 2).length() + (box.siz / 2).length();
-            return std::abs(distance) < rads;
-        }
         else throw std::invalid_argument("not implemented");
+    }
+
+    bool collider::inside(const math::vec2 &other) const {
+        return box.inside(other);
     }
 }

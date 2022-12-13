@@ -5,6 +5,7 @@
 #include <memory>
 
 namespace mage::asset {
+	// A blob is an abstraction over either an iostream or data already stored in memory (typically in rodata compiled into the binary).
 	struct blob {
 		const enum kind {
 			BlobFStream,
@@ -17,11 +18,12 @@ namespace mage::asset {
 			FmtUnknown
 		} file_format;
 
+		// Virtual file name
 		const std::string file_name;
 
 		// Always works, but may copy stuff into ram unnecessarily (rip spanstream)
 		std::istream& get_as_stream();
-		// Only returns if backed_by == BlobMemory
+		// Only works if backed_by == BlobMemory
 		util::subrange<const uint8_t *> get_as_memory();
 
 		blob(fmt f, const std::string& name, std::unique_ptr<std::istream> &&strm) : backed_by(BlobFStream), file_format(f), file_name(name), strm(std::move(strm)) {}

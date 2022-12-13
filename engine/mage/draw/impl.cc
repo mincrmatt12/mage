@@ -99,7 +99,7 @@ namespace mage::draw {
 
                     piece->draw(tgt);
                     // dbg: show outines
-                    // draw_dbg_outline(tgt.texture.underlying(), 0, 0, tgt.texture.underlying().width, tgt.texture.underlying().height);
+                    // draw_frame(tgt.texture.underlying(), 0, 0, tgt.texture.underlying().width, tgt.texture.underlying().height);
                 }
             }
         }

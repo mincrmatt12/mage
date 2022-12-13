@@ -4,6 +4,7 @@
 #include "mage/ui/environment.h"
 
 namespace mage::ui {
+	// Run the given function with the default setup for ncurses mode.
 	template<typename Main>
 	void run_with_terminal_cfg(Main&& func) {
 		terminal t;

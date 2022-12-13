@@ -4,9 +4,11 @@
 #include "renderer.h"
 
 namespace mage::draw {
+	// Behaviour that cycles through a list of renderables.
 	struct animator : entity::behaviour {
-		double period = 0.05;
-		bool freeze_on_disable = true;
+		double period = 0.05; // Delta-time in seconds between each frame.
+		bool freeze_on_disable = true; // If true, disabling the animator keeps the current frame enabled. If false, all frame renderables are disabled when the animator
+									   // is disabled.
 
 		animator(std::vector<std::shared_ptr<renderable>> &&frames) : frames(frames) {
 			if (frames.empty()) throw std::runtime_error("must have >=1 frame in animator");
@@ -36,6 +38,7 @@ namespace mage::draw {
 			return res;
 		}
 		
+		// Disable all frames.
 		void disable_all() {
 			for (auto& f : frames) f->enabled = false;
 		}

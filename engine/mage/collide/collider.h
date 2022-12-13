@@ -9,14 +9,15 @@
 namespace mage::collide {
 	struct collider final : entity::must_have_box {
 		enum collision_type {
-			CollisionBox,
-			CollisionCircle
+			CollisionBox
 		} kind = CollisionBox;
 
 		// Like renderers, collision boxes are specified relative to their containing entity.
 		math::aabb box; // circles are inscribed inside the box
 
+		// Which collision layer is this collider on? This represents the lowest layer it occupies.
 		int16_t layer = 0;
+		// How many collision layers tall is the collider?
 		int16_t depth = 1;
 
 		// If set to true, the entire entity transform will be applied to a given collider
@@ -37,9 +38,12 @@ namespace mage::collide {
 		constexpr collider(const math::aabb& box) : box(box) {}
 		collider() {}
 
+		// Does the given collider overlap
 		bool overlaps(const collider& other) const;
+		// Is the given point inside this collider.
 		bool inside(const math::vec2& other) const;
 
+		// Does the give collider share layers with us?
 		bool overlaps_layer(const collider& other) const {
 			return !(layer + depth <= other.layer || layer >= other.layer + other.depth);
 		}
@@ -54,6 +58,7 @@ namespace mage::collide {
 			return box;
 		}
 
+		// Transform the collider into world space using the given transform.
 		collider world_collider(const math::mat3& world_transform) const {
 			auto result_box = box;
 			if (honors_transform) result_box = world_transform * result_box;
@@ -68,7 +73,6 @@ namespace mage::collide {
 	};
 
 	MAKE_ENUM_LOADER(collider::collision_type,
-		ENUM_MEMBER(CollisionBox),
-		ENUM_MEMBER(CollisionCircle)
+		ENUM_MEMBER(CollisionBox)
 	);
 }

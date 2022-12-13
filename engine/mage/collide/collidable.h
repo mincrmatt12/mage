@@ -7,6 +7,7 @@
 #include "mage/entity/volume.h"
 
 namespace mage::collide {
+	// Common base of collidable and trigger; holds collider instances while implementing get/has bounding box.
 	struct collider_holder : entity::may_have_box {
 		collider& add_collider(const collider& c) {
 			colliders.push_back(c);
@@ -29,8 +30,9 @@ namespace mage::collide {
 		std::list<collider> colliders;
 	};
 
+	// Declares an entity as having some collision, made up of a list of collider objects.
 	struct collidable : entity::component, collider_holder {
-		// return all entities in the world which are intersecting with us.
+		// Return all collidables in the world which are intersecting with us. 
 		std::set<collidable *> get_intersecting_collidables(const math::mat3& offset = {});
 
 		bool has_bounding_box() const override {

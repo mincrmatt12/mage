@@ -4,12 +4,12 @@
 #include "mage/entity/component.h"
 
 namespace mage::collide {
-	// Nonsolid collider which fires an event when something is overlapping in it.
 	struct trigger_event {
 		struct trigger * src;
 		collidable * because;
 	};
 
+	// Nonsolid collider which fires an event when something is overlapping in it.
 	struct trigger : entity::behaviour, collider_holder {
 		bool has_bounding_box() const override {
 			return collider_holder::has_bounding_box();
@@ -25,6 +25,7 @@ namespace mage::collide {
 			return res;
 		}
 
+		// Fired continuously for each object touching our colliders.
 		event::subscribable<trigger_event> touched() {
 			return events;
 		}

@@ -32,7 +32,7 @@ namespace mage::draw {
 		struct params_t : data::params_base {
 			character color;
 			std::vector<std::string> data;
-			bool mask = true;
+			bool mask = true; // If set, any character matching mask_char will be transparent.
 			char mask_char = ' ';
 
 			MAKE_POD_FRIEND_LOADER(params_t,
@@ -55,7 +55,7 @@ namespace mage::draw {
 		struct params_t : data::params_base {
 			std::vector<character> colors;
 			std::vector<std::string> data;
-			std::vector<std::string> palette;
+			std::vector<std::string> palette; // Colors are indexed into .colors with letters: a represents the first color and so on.
 			bool mask = true;
 			char mask_char = ' ';
 

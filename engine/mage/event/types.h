@@ -6,6 +6,7 @@
 #include <stddef.h>
 
 namespace mage::event {
+	// Single handler/source reference, based on the unique ID and event type.
 	using token_pair = std::pair<size_t, std::type_index>;
 
 	struct handler_ref {

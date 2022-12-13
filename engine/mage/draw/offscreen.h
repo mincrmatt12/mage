@@ -4,10 +4,11 @@
 #include "mage/event/source.h"
 
 namespace mage::draw {
+	// Behaviour which despawns an entity (or optionally, one of its parents) if it is offscreen for more than a specified number of ticks.
 	struct despawn_if_offscreen : entity::behaviour, event::handler<event::empty_event>, event::handler<entity::evt::new_component_event> {
 		struct params_t : data::params_base {
-			int timeout = 10;
-			int entire_tree = 0;
+			int timeout = 10; // Number of ticks allowed to be offscreen.
+			int entire_tree = 0; // How many levels up the entity tree to select the entity to kill.
 
 			MAKE_POD_FRIEND_LOADER(params_t,
 				POD_OPT_FIELD(timeout),

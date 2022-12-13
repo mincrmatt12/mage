@@ -36,9 +36,11 @@ namespace mage::entity {
 		template<is_component T>
 		std::vector<entity *> get_entities_in_box(const math::aabb& box) {return get_entities_in_box(box, typeid(T));}
 
+		// Spawn the given entity in the scene
 		void spawn(const std::shared_ptr<entity> &entity) {
 			entity->spawn(this, this);
 		}
+		// Spawn the given entity in the scene as well as all of its children.
 		void spawn_tree(const std::shared_ptr<entity> &entities) {
 			entities->spawn_tree(this, this);
 		}
@@ -79,6 +81,7 @@ namespace mage::entity {
 		// but for the most part the game will be paused.
 		bool ticking_entities = true;
 
+		// Queue a given child scene after loop() returns.
 		void start_child_scene(const std::shared_ptr<scene> &chld) {
 			if (child_scene) throw std::runtime_error("already running child");
 			child_scene = chld;
