@@ -5,12 +5,18 @@
 namespace orber {
 	struct level_seq {
 		level_seq() {reload();}
+		level_seq(const std::string& lsp) : level_seq_path(lsp) {reload();}
+
 		void reload();
 
 		std::vector<std::pair<std::string, level_data::ldat>> sequence;
+	private:
+		std::string level_seq_path = "dat/levelseq";
 	};
 
 	struct menu_scene : mage::entity::scene {
+		menu_scene() {}
+		menu_scene(const std::string &lsp) : lsq(lsp) {}
 	protected:
 		void loop() override;
 		void on_child_exited() override;
