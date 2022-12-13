@@ -25,7 +25,7 @@ int main(int argc, char ** argv) {
     mage::asset::asset_manager::default_instance().add_converter(std::make_unique<mage::prefab::disk_prefab_adapter>());
     mage::asset::asset_manager::default_instance().add_converter(std::make_unique<mage::asset::raw_deserializer<orber::level_data::ldat>>());
 
-    mage::ui::run_with_sdl_cfg(800, 800, [&](){
+    mage::ui::run_with_sdl_cfg(800, 800, "orber", [&](){
         if (argc == 2) {
             auto scene = orber::play_scene(std::string("lvl/") + argv[1]); scene.run();
         }

@@ -49,5 +49,9 @@ namespace orber {
 		}
 
 		mage::phys::response_type respond(mage::collide::collidable &moving_object, mage::collide::collidable &hit_object, mage::math::vec2 &eph_vel_vec, mage::math::vec2 &cont_vel_vec, const mage::math::vec2 &normal, bool id) override;
+		
+		bool will_ignore(const mage::collide::collidable &moving_object, const mage::collide::collidable &hit_object) const override {
+			return base->will_ignore(moving_object, hit_object);
+		}
 	};
 };
