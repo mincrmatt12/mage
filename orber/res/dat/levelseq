@@ -1,9 +1,9 @@
 [
-	"intro",
-	"intro2",
-	"intro3",
-	"run",
-	"turn",
-	"bbul",
-	"counterspun"
+	"lvl/intro",
+	"lvl/intro2",
+	"lvl/intro3",
+	"lvl/run",
+	"lvl/turn",
+	"lvl/bbul",
+	"lvl/counterspun"
 ]

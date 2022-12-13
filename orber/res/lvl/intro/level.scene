@@ -102,3 +102,45 @@
 	steps = [!"pfb/endzone.prefab"],
 	position = {x = 21, y = 1}
 }
+
+#200 = mage::prefab::visible_label {
+	text = "wasd moves"
+}
+
+#201 = mage::prefab::instance {
+	steps = [@200],
+	position = {x = 0, y = -4},
+	angle = 3.14159
+}
+
+#204 = mage::prefab::visible_label {
+	text = "collect all orbs"
+}
+
+#205 = mage::prefab::instance {
+	steps = [@204],
+	position = {x = 1.5, y = 21},
+	angle = 3.14159
+}
+
+#208 = mage::prefab::visible_label {
+	text = "then enter",
+	angle = 3.14159,
+}
+
+#207 = mage::prefab::visible_label {
+	text = "the portal",
+	angle = 3.14159,
+}
+
+#209 = mage::prefab::instance {
+	steps = [@208],
+	position = {x = 28, y = 2},
+	angle = 3.14159
+}
+
+#210 = mage::prefab::instance {
+	steps = [@207],
+	position = {x = 28, y = 3},
+	angle = 3.14159
+}

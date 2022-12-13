@@ -43,6 +43,8 @@ class collide::collider_holder {
 
    +{abstract} get_bounding_box() : math::aabb
    +{abstract} has_bounding_box() : bool
+
+   #get_intersecting_collidables(const math::mat3& transform, entity::entity& en): set<collidable *>
 }
 
 collide::collider_holder <|-- collide::collidable 
@@ -65,7 +67,11 @@ class collide::trigger_event {
 }
 
 class collide::trigger {
+   -in_collision: set<collidable *>
    +touched(): event::subscribable<collide::trigger_event>
+
+   +get_intersecting_collidables(): util::subrange<iterator of collidable *>
+   +has_intersection(): bool
 
    #{abstract} tick()
 

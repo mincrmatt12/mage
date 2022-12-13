@@ -1,0 +1,40 @@
+#1 = bouncer::respawner !"lvl/moving2/movingbounce.prefab"
+#2 = mage::entity::entity {
+	components = [@1],
+	position = {x = 7, y = 10}
+}
+
+#10 = mage::prefab::instance {
+	steps = [!"pfb/dplate.prefab"],
+	position = {x = 0, y = 7},
+	scale = {x = 1, y = 14}
+}
+
+#11 = mage::prefab::instance {
+	steps = [!"pfb/dplate.prefab"],
+	position = {x = 14, y = 7},
+	scale = {x = 1, y = 14}
+}
+
+#20 = mage::prefab::box {
+	size = {x = 5, y = 0.5},
+	content = {c = '#'},
+	c_depth = 2
+}
+
+#21 = mage::prefab::instance {
+	steps = [@20],
+	position = {x = 4, y = 7}
+}
+
+#51 = bouncer::respawner !"lvl/moving2/movingpad.prefab"
+#52 = mage::entity::entity {
+	components = [@51],
+	position = {x = 7, y = 1.5}
+}
+
+#100 = mage::prefab::instance {
+	steps = [!"pfb/endzone_om.prefab"],
+	position = {x = 9.5, y = 4},
+	scale = {x = 1.5, y = 1.5}
+}

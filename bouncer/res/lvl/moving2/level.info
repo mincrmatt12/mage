@@ -1,0 +1,10 @@
+{
+	level_name = "Paddles",
+	start_pos = {x = 7, y = 12},
+	par_moves = 3,
+	max_moves = 12,
+	camera_view_box = {
+		pos = {x = 0, y = 0},
+		siz = {x = 14, y = 14}
+	}
+}

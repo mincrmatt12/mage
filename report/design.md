@@ -284,7 +284,8 @@ There are a few libraries I have still not described:
 - the `util` library, which contains a single type: `util::subrange` which is a highly limited backport of the C++20 `std::ranges::subrange` (since the version available on student linux is broken) used to
   return collections of objects without returning mutable references to their containers.
 - the `bhv` library (not shown in the UML) which contains a few `entity::behaviour` subclasses to do common things. One is a generic "dumb motion" component
-  which will update an entities position/scale/rotation via a sin/linear/periodic linear function (without querying collision). The other will kill an entity after a specified delay.
+  which will update an entities position/scale/rotation via a sin/linear/periodic linear function (without querying collision). The second will kill an entity after a specified delay, and the third enables/disables
+  behaviours based on the state of a set of `collide::trigger`s.
 
 # Notable Differences from Plan
 

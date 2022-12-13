@@ -14,3 +14,12 @@
 	position = {x = 17, y = 17.75},
 	scale = {x = 3, y = 1.5}
 }
+
+#20 = mage::prefab::visible_label {
+	text = "click to move"
+}
+
+#21 = mage::prefab::instance {
+	steps = [@20],
+	position = {x = 10, y = 10}
+}

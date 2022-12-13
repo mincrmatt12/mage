@@ -1,0 +1,32 @@
+#2 = mage::bhv::constant_motion {
+	func = "LinearLooping",
+	direction = "Position",
+	min = {x = -7.5, y = 0},
+	max = {x = 7.5, y = 0},
+	period = 2.5,
+	relative = false
+}
+
+#1 = mage::prefab::box {
+	size = {x = 2.5, y = 0.8},
+	content = {
+		c = '|',
+		b = 255,
+		r = 100,
+		g = 100
+	},
+	r_height = 3,
+	c_height = 1,
+	support_scale = true
+}
+
+#3 = bouncer::ball_interaction_type "Bounce2"
+
+#5 = mage::prefab::instance {
+	steps = [@1],
+	add = [@2, @3]
+}
+
+#50 = mage::prefab::root_marker {
+	from_prefab = @5
+}

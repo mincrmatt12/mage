@@ -1,0 +1,25 @@
+#2 = mage::bhv::constant_motion {
+	func = "LinearLooping",
+	direction = "Position",
+	min = {x = -7.5, y = 0},
+	max = {x = 7.5, y = 0},
+	period = 2.5,
+	relative = false
+}
+
+#1 = mage::prefab::box {
+	size = {x = 2.5, y = 0.8},
+	c_height = 1,
+	content = {c = '|', r = 200, g = 200, b = 200, br = 20, bg = 20, bb = 20},
+	r_height = 3,
+	support_scale = true
+}
+
+#5 = mage::prefab::instance {
+	steps = [@1],
+	add = [@2]
+}
+
+#50 = mage::prefab::root_marker {
+	from_prefab = @5
+}
