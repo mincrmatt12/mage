@@ -48,6 +48,7 @@ namespace mage::prefab {
         loaded_collection_holder.instantiate_loaded_parameters();
         try {
             auto root = loaded_collection_holder.single_loaded<root_marker>();
+            if (!root) throw data::format_error("missing root_marker in prefab");
             if (root->as_ent) on = root->as_ent;
             else on = root->as_nested->create_entity_tree();
             

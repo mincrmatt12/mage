@@ -227,9 +227,9 @@ namespace mage::ui {
                     {
                         auto is = e.type == SDL_MOUSEBUTTONUP ? input_state::Released : input_state::Pressed;
                         switch (e.button.button) {
-                            case SDL_BUTTON_LEFT: m_left = is;
-                            case SDL_BUTTON_MIDDLE: m_mid = is;
-                            case SDL_BUTTON_RIGHT: m_right = is;
+                            case SDL_BUTTON_LEFT: m_left = is; break;
+                            case SDL_BUTTON_MIDDLE: m_mid = is; break;
+                            case SDL_BUTTON_RIGHT: m_right = is; break;
                             default: break;
                         }
                     }
@@ -264,6 +264,8 @@ namespace mage::ui {
     }
 
     window_backend::~window_backend() {
+        fnt_tex.reset();
+        window.reset();
         SDL_Quit();
     }
 }

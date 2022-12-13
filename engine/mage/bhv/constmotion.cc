@@ -16,6 +16,8 @@ namespace mage::bhv {
                 return params.min * linear_t;
             case motion_function::LinearRepeating:
                 return (scaled_t < 0.5 ? (2 * scaled_t) : (1 - (scaled_t - 0.5) * 2)) * (params.max - params.min) + params.min;
+            case motion_function::LinearLooping:
+                return scaled_t * (params.max - params.min) + params.min;
         }
     }
 

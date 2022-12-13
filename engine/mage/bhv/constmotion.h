@@ -7,7 +7,8 @@ namespace mage::bhv {
 	enum struct motion_function {
 		Sinusoid,
 		Linear,
-		LinearRepeating
+		LinearRepeating,
+		LinearLooping
 	};
 
 	enum struct motion_direction {
@@ -53,7 +54,8 @@ namespace mage::bhv {
 	MAKE_ENUM_LOADER(motion_function,
 		ENUM_MEMBER(Sinusoid),
 		ENUM_MEMBER(Linear),
-		ENUM_MEMBER(LinearRepeating)
+		ENUM_MEMBER(LinearRepeating),
+		ENUM_MEMBER(LinearLooping)
 	);
 
 	MAKE_ENUM_LOADER(motion_direction,

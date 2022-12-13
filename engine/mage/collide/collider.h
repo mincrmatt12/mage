@@ -10,10 +10,12 @@ namespace mage::collide {
 	struct collider final : entity::must_have_box {
 		enum collision_type {
 			CollisionBox
+			// There were plans to add more collision types (like circles) but I ran out of time.
+			// The enum still exists in case I ever decide to continue MAGE
 		} kind = CollisionBox;
 
 		// Like renderers, collision boxes are specified relative to their containing entity.
-		math::aabb box; // circles are inscribed inside the box
+		math::aabb box;  
 
 		// Which collision layer is this collider on? This represents the lowest layer it occupies.
 		int16_t layer = 0;
