@@ -66,7 +66,7 @@ namespace mage::phys {
             auto world_box = get_parent_entity()->world_transform() * get_parent_entity()->get_bounding_box();
             auto end_box = world_box; end_box.offset(active_vel);
 
-            auto possible_entities = get_parent_entity()->get_scene()->get_entities_in_box(math::aabb::encompass(world_box, end_box));
+            auto possible_entities = get_parent_entity()->get_scene()->get_entities_in_box<collide::collidable>(math::aabb::encompass(world_box, end_box));
 
             // For all entities that we might pass through...
             for (auto &ent : possible_entities) {

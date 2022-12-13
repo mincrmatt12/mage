@@ -26,15 +26,19 @@ namespace mage::entity {
 		}
 		// Finds all entities in a given box.
 		std::vector<entity *> get_entities_in_box(const math::aabb& box);
+		std::vector<const entity *> get_entities_in_box(const math::aabb& box) const;
 		// Finds all entities in a given box which have a certain component type. There is no helper
 		// for just finding all entities with a certain component type as that is no more efficient than just filtering
 		// the result of get_entities()
 		std::vector<entity *> get_entities_in_box(const math::aabb& box, const std::type_info& component_kind);
+		std::vector<const entity *> get_entities_in_box(const math::aabb& box, const std::type_info& component_kind) const;
 		// Finds all entities in a given box which have a certain component type. There is no helper
 		// for just finding all entities with a certain component type as that is no more efficient than just filtering
 		// the result of get_entities()
 		template<is_component T>
 		std::vector<entity *> get_entities_in_box(const math::aabb& box) {return get_entities_in_box(box, typeid(T));}
+		template<is_component T>
+		std::vector<const entity *> get_entities_in_box(const math::aabb& box) const {return get_entities_in_box(box, typeid(T));}
 
 		// Spawn the given entity in the scene
 		void spawn(const std::shared_ptr<entity> &entity) {

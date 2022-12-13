@@ -22,14 +22,13 @@ namespace bouncer {
         res->door = s.resolve_reference(x.door);
         res->sticky = x.sticky;
         res->inverted = x.inverted;
-
-        s.resolve_reference(x.detector)->touched().register_handler(*res);
+        res->observing = s.resolve_reference(x.detector);
 
         return res;
     }
 
     void linked_button_door::on_attach() {
-        get_parent_entity()->ticked().register_handler(*this);
+        behaviour::on_attach();
         get_parent_entity()->run_once_spawned([&](entity *e){
             e->get_scene()->lookup_system<level_data>().level_restarted().register_handler(*this);
         });
@@ -37,18 +36,12 @@ namespace bouncer {
 
     void linked_button_door::on(const level_restarted_event&) {
         update_state(false);
-        delto = 0;
     }
 
-    void linked_button_door::on(const mage::collide::trigger_event &e) {
-        if (std::exchange(delto, 2) <= 0) update_state(true);
-    }
-
-    void linked_button_door::on(const mage::entity::evt::tick_event &) {
-        if (delto > 0) {
-            --delto;
-            if (delto == 0 && !sticky) update_state(false);
-        }
+    void linked_button_door::tick() {
+        bool state = observing.expired() ? false : observing.lock()->has_intersection();
+        if (state) update_state(true);
+        else if (!sticky) update_state(false);
     }
 
     void linked_button_door::update_state(bool present) {

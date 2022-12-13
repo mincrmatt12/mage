@@ -47,7 +47,7 @@ namespace mage::draw {
         z_buffer height_buffer{target};
         math::aabb new_clip_box = normalizing_transform * in_camera.clipping;
 
-        for (auto* entity : scene.get_entities_in_box(camera.world_clip_box())) {
+        for (auto* entity : scene.get_entities_in_box<renderer>(camera.world_clip_box())) {
             if (entity->is_dead()) continue;
             for (auto rend : entity->lookup_components<renderer>()) {
                 bool f = false;

@@ -5,23 +5,41 @@ namespace mage::entity {
     scene * scene::active_scene;
 
     std::vector<entity *> scene::get_entities_in_box(const math::aabb& box) {
+#define GET_ENTITY_BOX_CODE_1 \
+        for (auto& ent : entities) { \
+            if (ent->is_dead()) continue; \
+            if (box.overlaps(ent->world_transform() * ent->get_bounding_box())) result.push_back(ent.get()); \
+        } \
+        return result
+
         std::vector<entity *> result;
-        for (auto& ent : entities) {
-            if (ent->is_dead()) continue;
-            if (box.overlaps(ent->world_transform() * ent->get_bounding_box())) result.push_back(ent.get());
-        }
-        return result;
+        GET_ENTITY_BOX_CODE_1;
     }
 
     std::vector<entity *> scene::get_entities_in_box(const math::aabb& box, const std::type_info& ec) {
+#define GET_ENTITY_BOX_CODE_2 \
+        for (auto& ent : entities) { \
+            if (ent->is_dead()) continue; \
+            if (!ent->lookup_component(ec)) continue; \
+            if (box.overlaps(ent->world_transform() * ent->get_bounding_box())) result.push_back(ent.get()); \
+        } \
+        return result
         std::vector<entity *> result;
-        for (auto& ent : entities) {
-            if (ent->is_dead()) continue;
-            if (!ent->lookup_component(ec)) continue;
-            if (box.overlaps(ent->world_transform() * ent->get_bounding_box())) result.push_back(ent.get());
-        }
-        return result;
+        GET_ENTITY_BOX_CODE_2;
     }
+
+    std::vector<const entity *> scene::get_entities_in_box(const math::aabb& box) const {
+        std::vector<const entity *> result;
+        GET_ENTITY_BOX_CODE_1;
+    }
+
+    std::vector<const entity *> scene::get_entities_in_box(const math::aabb& box, const std::type_info& ec) const {
+        std::vector<const entity *> result;
+        GET_ENTITY_BOX_CODE_2;
+    }
+
+#undef GET_ENTITY_BOX_CODE_1
+#undef GET_ENTITY_BOX_CODE_2
 
     void scene::run() {
         scene * parent = active_scene;
