@@ -1,10 +1,12 @@
-#1 = mage::prefab::instance {
-	steps = [!"lvl/moving1/movingbar.prefab"],
+#1 = bouncer::respawner !"lvl/moving1/movingbar.prefab"
+#2 = mage::entity::entity {
+	components = [@1],
 	position = {x = 3.5, y = 8}
 }
 
-#2 = mage::prefab::instance {
-	steps = [!"lvl/moving1/movingbar.prefab"],
+#3 = bouncer::respawner !"lvl/moving1/movingbar.prefab"
+#4 = mage::entity::entity {
+	components = [@3],
 	position = {x = 8.5, y = 4}
 }
 

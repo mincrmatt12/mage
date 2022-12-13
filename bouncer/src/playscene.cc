@@ -206,7 +206,11 @@ namespace bouncer {
         if (!tdat->out_of_balls() && tdat->last_spawn_failed()) {
             ui.add_text("Can't spawn ball there!");
         }
-        if (pdat->get_player()) ui.add_text("Player pos: ", pdat->get_player()->position().x, " ", pdat->get_player()->position().y);
+        //if (pdat->get_player()) ui.add_text("Player pos: ", pdat->get_player()->position().x, " ", pdat->get_player()->position().y);
+        if (state == StatePlaying && is_held(global_environment_cfg.input->mouse_button(mage::ui::M_RIGHT))) {
+            auto mp = ui.viewport_to_world(global_environment_cfg.input->mouse_pos());
+            ui.add_text("Mouse pos: ", mp.x, "; ", mp.y);
+        }
         ui.close();
 
         switch (state) {

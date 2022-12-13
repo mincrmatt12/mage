@@ -2,8 +2,9 @@
 	"lvl/intro",
 	"lvl/intro_climb",
 	"lvl/intro_bounce",
-	"lvl/intro_die",
 	"lvl/hill",
+	"lvl/intro_die",
+	"lvl/moving1",
 	"lvl/cup",
-	"lvl/moving1"
+	"lvl/button1"
 ]

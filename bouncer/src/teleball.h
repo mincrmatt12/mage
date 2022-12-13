@@ -7,7 +7,8 @@ namespace bouncer {
 		enum kind {
 			Normal, // Just teleports
 			Death,  // Insta-fail
-			Bounce // Ball bounces
+			Bounce, // Ball bounces
+			Use,    // Ball dies without teleport
 		} type;
 
 		explicit ball_interaction_type(kind k) : type(k) {}
