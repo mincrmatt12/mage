@@ -1,0 +1,10 @@
+#1 = mage::prefab::box {
+	content = {c = '#'},
+	c_depth = 2,
+	size = {x = 10, y = 1}
+}
+
+#10 = mage::prefab::instance {
+	steps = [@1],
+	position = {x = 5, y = 9}
+}

@@ -1,0 +1,10 @@
+{
+	start_pos = {x = 4, y = 4},
+	level_name = "Test Custom Level",
+	par_moves = 5,
+	max_moves = 20,
+	camera_view_box = {
+		pos = {x = 0, y = 0},
+		siz = {x = 10, y = 10}
+	}
+}
