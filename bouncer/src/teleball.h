@@ -8,6 +8,7 @@ namespace bouncer {
 			Normal, // Just teleports
 			Death,  // Insta-fail
 			Bounce, // Ball bounces
+			Bounce2, // Ball bounces, clamping velocity magnitude
 			Use,    // Ball dies without teleport
 		} type;
 
@@ -26,7 +27,9 @@ namespace bouncer {
 	MAKE_ENUM_LOADER(ball_interaction_type::kind,
 		ENUM_MEMBER(Normal),
 		ENUM_MEMBER(Death),
-		ENUM_MEMBER(Bounce)
+		ENUM_MEMBER(Bounce),
+		ENUM_MEMBER(Use),
+		ENUM_MEMBER(Bounce2)
 	);
 
 	struct tele_collision_response : mage::phys::collision_response {
