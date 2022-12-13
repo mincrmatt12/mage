@@ -25,7 +25,7 @@
 #20 = mage::prefab::add_child_factory @11
 
 #4 = mage::prefab::instance {
-	steps = [@1, @2],
+	steps = [@1, @20],
 	add = [@3]
 }
 
