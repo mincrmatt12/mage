@@ -15,6 +15,7 @@ abstract class prefab::entity_factory {
 }
 
 class prefab::box extends prefab::entity_factory
+class prefab::visible_label extends prefab::entity_factory
 class prefab::border_collision extends prefab::entity_factory
 class prefab::add_child_factory extends prefab::entity_factory
 class prefab::add_child_factory  {

@@ -221,7 +221,7 @@ a serializer can be passed arbitrary objects via `add_object` and the result ser
 Cross references are handled by the `data::shared_ref` or `data::unique_ref` objects (which are themselves directly convertible by ADL), 
 which can be used as `serializer.resolve_reference(ref)` to get a `shared_ptr`, or by constructing from an existing `shared_ptr` during serialization. 
 Unique references _are_ supported, but only insofar as verifying only one (de)serialized object refers to it -- it still uses a `shared_ref` for implementation reasons.^[The obvious one is that `shared_ptr<void>`
-is a much better behaved class in terms of polymorphic deleters, and the more subtle reason is that during serialization the serializer needs to ensure objects it's writing don't disappear.] This limitation
+is a much better behaved class in terms of non-virtual destructors, and the more subtle reason is that during serialization the serializer needs to ensure objects it's writing don't disappear.] This limitation
 is the main reason a lot of types that could probably otherwise use `unique_ptr`s wind up using `shared_ptr`s instead (the other reason is sometimes `weak_ptr` is useful).
 
 Internally, the `register_serializable` template creates a subclass of `schema_base` which it then puts into a global registry. The `schema_base` sort of acts as a type-erased factory for both the parameter objects
