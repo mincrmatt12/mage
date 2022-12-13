@@ -6,7 +6,7 @@ GAME_BUILD_HIVES := 1
 ifeq ($(NODBG),1)
 OPTFLAGS := -O2
 else
-OPTFLAGS := -ggdb3 -O2
+OPTFLAGS := -ggdb3 -O2 -gdwarf-4
 endif
 else
 OPTFLAGS := -ggdb3 -fsanitize=address
