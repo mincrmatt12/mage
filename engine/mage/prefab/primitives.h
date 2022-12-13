@@ -61,7 +61,7 @@ namespace mage::prefab {
 				POD_OPT_FIELD(layer),
 				POD_OPT_FIELD(depth)
 			);
-		};
+		} params;
 
 		border_collision(const params_t& pms) : params(pms) {}
 		static std::shared_ptr<border_collision> create_from_params(const params_t& pms, data::serializer& s) {
@@ -69,7 +69,36 @@ namespace mage::prefab {
 		}
 
 		void build(std::shared_ptr<entity::entity> &on) const override;
-	private:
-		params_t params;
+	};
+
+	// Creates point renderers to spell text in a level.
+	struct visible_label : entity_factory {
+		struct params_t : data::params_base {
+			std::string text;
+			double angle = 0;
+			double spacing = 0.5;
+			double box_size = 0.5;
+			double line = 0;
+			draw::character char_style{};
+
+			int16_t r_height = 0;
+
+			MAKE_POD_FRIEND_LOADER(params_t, 
+				POD_FIELD(text),
+				POD_OPT_FIELD(angle),
+				POD_OPT_FIELD(spacing),
+				POD_OPT_FIELD(box_size),
+				POD_OPT_FIELD(char_style),
+				POD_OPT_FIELD(r_height),
+				POD_OPT_FIELD(line)
+			);
+		} params;
+
+		visible_label(const params_t& pms) : params(pms) {}
+		static std::shared_ptr<visible_label> create_from_params(const params_t& pms, data::serializer& s) {
+			return std::make_shared<visible_label>(pms);
+		}
+
+		void build(std::shared_ptr<entity::entity> &on) const override;
 	};
 }

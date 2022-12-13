@@ -40,4 +40,25 @@ namespace mage::prefab {
     }
 
     auto bcl_serz = data::register_serializable<border_collision, entity_factory>("mage::prefab::border_collision");
+
+    void visible_label::build(std::shared_ptr<entity::entity>& ent) const {
+        auto size = params.spacing * params.text.size();
+        auto center_pos = math::vec2(-size / 2, params.line);
+        auto mat = math::mat3::rotate(params.angle);
+
+        auto * renderer = ent->create_component<mage::draw::renderer>();
+
+        for (auto c : params.text) {
+            auto box = math::aabb(-params.box_size / 2, params.box_size);
+            box.offset(mat * center_pos);
+            center_pos += math::vec2(params.spacing, 0);
+            auto style = params.char_style;
+            style.c = c;
+            renderer->add_renderable(std::make_shared<draw::point_renderable>(box, style));
+        }
+
+        renderer->set_all_height(params.r_height);
+    }
+
+    auto vl = data::register_serializable<visible_label, entity_factory>("mage::prefab::visible_label");
 }
