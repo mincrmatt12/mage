@@ -25,6 +25,7 @@ abstract class entity::must_have_box {
 }
 
 std::enable_shared_from_this <|-- entity::entity
+std::enable_shared_from_this <|-- entity::component
 
 class entity::entity {
    -parent: weak_ptr<entity::entity>

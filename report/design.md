@@ -52,7 +52,7 @@ possible: a virtual method.
 
 Finally, `entity` also provides a few miscellaneous helpers, including both a `behaviour` subclass of `component` which consolidates the common pattern of running a function on every entity tick (as well as providing a
 common mechanism for enabling/disabling those functions) as well as a `has_bounding_box` interface to simplify collecting bounding box information from things other than components (for example it provides a static
-`aggregate` method that computed the union of an iterator pair of things implementing `has_bounding_box`).
+`aggregate` method that computes the union of an iterator pair of things implementing `has_bounding_box`).
 
 ## Rendering Pipeline
 
@@ -86,7 +86,7 @@ Textures are implemented as abstract factories for const canvases. This enables 
 and positions" approach if they need to, but can usually opt for the "grid of strings with palette" approach -- the different definitions correspond to subclasses of `texture`.
 
 Finally, a few other helper behaviours are provided. One supports the "despawn if offscreen" policy and removes its parent entity (or some parent thereof) if it isn't rendered for a certain duration. This is
-_not_ the default in MAGE as most level objects need to stay onscreen indefinitely, whereas only a few types (like bullets) actually need cleanup. It is implemented by a simple countdown which resets when
+_not_ the default in MAGE as most level objects need to stay offscreen indefinitely, whereas only a few types (like bullets) actually need cleanup. It is implemented by a simple countdown which resets when
 a "rendered" event is fired from any `renderer` detected on the parent entity. The other helper provided is the `animator` behaviour, which cyclically toggles the `enabled` member of a collection of `renderers` to
 emulate a changing appearance.
 
@@ -95,7 +95,7 @@ emulate a changing appearance.
 In addition to the scene-oriented rendering system, MAGE also provides a higher level `ui` library. It has two responsibilities, the first being abstracting the underlying input/screen/timekeeping backend from the game programmer.
 This abstraction is provided as a number of abstract base classes stored by pointer in a global "environment configuration" object
 which other parts of the engine can access. There a few, divided by responsibility: one handles creating a `draw::canvas` for the physical screen and presenting it to the user (`screen_backend::begin_frame` and `screen_backend::end_frame`);
-one handles getting keyboard/mouse input and exposing that to the game programmer (`input_backend`) and one keeps track of and regulates the tick. I use separate objects so that the different parts of a backend can
+one handles getting keyboard/mouse input and exposing that to the game programmer (`input_backend`) and one keeps track of and regulates the tick (`timebase_backend`). I use separate objects so that the different parts of a backend can
 be further swapped out (although right now none of them actually take advantage of this), for example the SDL backend could further specialize its renderer with a hardware-accelerated OpenGL version without rewriting
 the input handling code.
 
@@ -103,7 +103,7 @@ In contrast to the rest of the engine, these abstractions aren't particularly ev
 "what is the state of the 'q'" key, which personally I prefer as it means you don't have to plumb event objects throughout game logic (that being said, there's still a per-frame "keys pressed" list that can be accessed
 in case the game wanted to do "type in something" style input where querying would be silly). 
 
-The second part of UI library is provides a useful abstraction for composing the visual appearance of a game through the somewhat monolithic `UI` class. It implements a stack-based immediate-mode drawing system, where
+The second part of the `ui` library provides a useful abstraction for composing the visual appearance of a game through the somewhat monolithic `UI` class. It implements a stack-based immediate-mode drawing system, where
 the game programmer can descend into/out of subparts of the screen. For example, the screen could be divided vertically by
 
 ```c++
@@ -164,6 +164,8 @@ One special case of motion is built-in to `simulated_motion` though, and that is
 which is just the gravitational acceleration vector. If a `simulated_motion` has gravity enabled, it is accumulated separately to the main `velocity` and can be manipulated via `reset_gravity` and `add_gravity_impulse` (which
 does jumping, for example).
 
+**_The next three sections are mostly bonus features._**
+
 ## Data Handling
 
 One of the big tasks that most games have to tackle at some point is data loading and saving. In a lot of games, this comes about as level loading, but can also be things like progress save files. MAGE tries to
@@ -219,7 +221,8 @@ a serializer can be passed arbitrary objects via `add_object` and the result ser
 Cross references are handled by the `data::shared_ref` or `data::unique_ref` objects (which are themselves directly convertible by ADL), 
 which can be used as `serializer.resolve_reference(ref)` to get a `shared_ptr`, or by constructing from an existing `shared_ptr` during serialization. 
 Unique references _are_ supported, but only insofar as verifying only one (de)serialized object refers to it -- it still uses a `shared_ref` for implementation reasons.^[The obvious one is that `shared_ptr<void>`
-is a much better behaved class in terms of polymorphic deleters, and the more subtle reason is that during serialization the serializer needs to ensure objects it's writing don't disappear.]
+is a much better behaved class in terms of polymorphic deleters, and the more subtle reason is that during serialization the serializer needs to ensure objects it's writing don't disappear.] This limitation
+is the main reason a lot of types that could probably otherwise use `unique_ptr`s wind up using `shared_ptr`s instead (the other reason is sometimes `weak_ptr` is useful).
 
 Internally, the `register_serializable` template creates a subclass of `schema_base` which it then puts into a global registry. The `schema_base` sort of acts as a type-erased factory for both the parameter objects
 and the real objects, as well as a source of "is base of" information and type-erased dynamic_cast. This information is required both during loading to check if an object is of the correct type, and also during
@@ -281,9 +284,9 @@ There are a few libraries I have still not described:
 - the `util` library, which contains a single type: `util::subrange` which is a highly limited backport of the C++20 `std::ranges::subrange` (since the version available on student linux is broken) used to
   return collections of objects without returning mutable references to their containers.
 - the `bhv` library (not shown in the UML) which contains a few `entity::behaviour` subclasses to do common things. One is a generic "dumb motion" component
-  which will update an entities position/scale/rotation via a sin/linear/periodic linear function. The other will kill an entity after a specified delay.
+  which will update an entities position/scale/rotation via a sin/linear/periodic linear function (without querying collision). The other will kill an entity after a specified delay.
 
-# Differences from Plan
+# Notable Differences from Plan
 
 - Games changed from racing/platforming to the "orber" and "bouncer" examples submitted. I did this because I didn't have any good ideas for either of those games, and also they would have required more creative
   work for a minimally viable product.
