@@ -1,0 +1,31 @@
+#1 = mage::prefab::instance {
+	steps = [!"pfb/orbt.prefab"],
+	position = {x = 0, y = 3.75}
+}
+#2 = mage::prefab::instance {
+	steps = [!"pfb/orbt.prefab"],
+	position = {x = 3.248, y = -1.875}
+}
+#3 = mage::prefab::instance {
+	steps = [!"pfb/orbt.prefab"],
+	position = {x = -3.248, y = -1.875}
+}
+
+#10 = mage::prefab::add_child_factory @1
+#11 = mage::prefab::add_child_factory @2
+#12 = mage::prefab::add_child_factory @3
+
+#20 = mage::bhv::constant_motion {
+	func = "Linear",
+	direction = "Angle",
+	min = {x = 1, y = 0}
+}
+
+#4 = mage::prefab::instance {
+	steps = [@10, @11, @12],
+	add = [@20]
+}
+
+#30 = mage::prefab::root_marker {
+	from_prefab = @4
+}

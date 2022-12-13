@@ -1,0 +1,5 @@
+{
+	start_pos = {x = 0, y = 0},
+	level_name = "Counterspun",
+	time_limit = 100
+}

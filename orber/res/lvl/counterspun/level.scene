@@ -1,0 +1,60 @@
+#10 = orber::respawner !"lvl/counterspun/cluster.prefab"
+#11 = orber::respawner !"lvl/counterspun/cluster.prefab"
+
+#1 = mage::entity::entity {
+	position = {x = -9, y = 0},
+	components = [@10]
+}
+
+#2 = mage::entity::entity {
+	position = {x = 9, y = 0},
+	angle = 0.5,
+	components = [@11]
+}
+
+#20 = mage::prefab::box {
+	size = {x = 1, y = 20},
+	content = {c = '#'}
+}
+
+#21 = mage::prefab::box {
+	size = {x = 36, y = 1},
+	content = {c = '#'}
+}
+
+#50 = mage::prefab::instance {
+	steps = [@20],
+	position = {x = -18, y = 0}
+}
+#51 = mage::prefab::instance {
+	steps = [@20],
+	position = {x = 18, y = 0}
+}
+#52 = mage::prefab::instance {
+	steps = [@21],
+	position = {x = 0, y = -10}
+}
+#53 = mage::prefab::instance {
+	steps = [@21],
+	position = {x = 0, y = 10}
+}
+
+#2000 = mage::prefab::instance {
+	steps = [!"pfb/endzone.prefab"],
+	position = {x = -14.5, y = -6.5}
+}
+
+#2001 = mage::prefab::instance {
+	steps = [!"pfb/endzone.prefab"],
+	position = {x = -14.5, y =  6.5}
+}
+
+#2002 = mage::prefab::instance {
+	steps = [!"pfb/endzone.prefab"],
+	position = {x =  14.5, y = -6.5}
+}
+
+#2003 = mage::prefab::instance {
+	steps = [!"pfb/endzone.prefab"],
+	position = {x =  14.5, y =  6.5}
+}

@@ -195,3 +195,13 @@
 	components = [@999],
 	position = {x = -7, y = -11}
 }
+
+#2000 = orber::respawner !"pfb/orbspin.prefab"
+
+#2001 = mage::entity::entity {
+	position = {x = -10, y = -10},
+	components = [
+		@2000
+	]
+}
+

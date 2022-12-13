@@ -1,0 +1,51 @@
+#400 = orber::turret_builder {
+	base = !"pfb/turbase.prefab",
+	gun =  !"pfb/sturretg.prefab",
+	turret = {
+		bullet_type = "SingleBullet",
+		bullet_damage = {},
+		bullet_appearance = !"pfb/bullappear.prefab",
+
+		vel = 15,
+		offset = 0.2,
+		period = 0.5
+	}
+}
+
+#600 = mage::bhv::constant_motion {
+	func = "Linear",
+	direction = "Angle",
+	min = {x = -0.8, y = 0},
+}
+#601 = mage::bhv::constant_motion {
+	func = "Linear",
+	direction = "Angle",
+	min = {x = -0.8, y = 0},
+}
+
+#500 = mage::prefab::instance {
+	steps = [@400],
+	add = [@600]
+}
+
+#501 = mage::prefab::instance {
+	steps = [@400],
+	add = [@601],
+	angle = 3.14159
+}
+
+#100 = mage::prefab::instance {
+	steps = [!"lvl/counterspun/orbspin.prefab"]
+}
+
+#990 = mage::prefab::add_child_factory @500
+#991 = mage::prefab::add_child_factory @100
+#992 = mage::prefab::add_child_factory @501
+
+#1000 = mage::prefab::instance {
+	steps = [@990, @991, @992]
+}
+
+#1001 = mage::prefab::root_marker {
+	from_prefab = @1000
+}
