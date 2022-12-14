@@ -1,10 +1,60 @@
 #1 = mage::prefab::box {
 	content = {c = '#'},
 	c_depth = 2,
-	size = {x = 10, y = 1}
+	size = {x = 15, y = 1}
 }
 
 #10 = mage::prefab::instance {
 	steps = [@1],
-	position = {x = 5, y = 9}
+	position = {x = 7.4, y = 14}
+}
+
+#5 = mage::prefab::box {
+	size = {x = 1, y = 3},
+	content = {
+		c = '$',
+		r = 100,
+		g = 255,
+		b = 100
+	},
+	r_height = 3,
+	c_depth = 2,
+	support_scale = true
+}
+
+#6 = bouncer::ball_interaction_type "Use"
+
+#20 = mage::collide::trigger [
+	{
+		kind = "CollisionBox",
+		box = {
+			pos = {x = -0.9, y = -1.5},
+			siz = {x = 0.4, y = 3}
+		},
+		layer = 1
+	}
+]
+
+#7 = mage::prefab::instance {
+	steps = [@5],
+	add = [@6, @20],
+	position = {x = 14.5, y = 10}
+}
+
+#60 = bouncer::spawner !"pfb/cube.prefab"
+
+#61 = mage::bhv::linked_trigger {
+	observing = [@20],
+	enable_present = [@60]
+}
+
+#50 = mage::entity::entity {
+	position = {x = 5, y = 2},
+	components = [@60, @61]
+}
+
+#100 = mage::prefab::instance {
+	steps = [!"pfb/endzone_om.prefab"],
+	position = {x = 5, y = 5},
+	scale = {x = 1.5, y = 1.5}
 }

@@ -1,0 +1,10 @@
+{
+	start_pos = {x = 7, y = 13},
+	level_name = "Moving Apparatus",
+	par_moves = 10,
+	max_moves = 30,
+	camera_view_box = {
+		pos = {x = 0, y = 0},
+		siz = {x = 15, y = 15}
+	}
+}

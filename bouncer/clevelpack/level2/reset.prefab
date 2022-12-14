@@ -1,0 +1,90 @@
+#1 = mage::prefab::box {
+	content = {c = '#', br = 30, bg = 30, bb = 30},
+	c_depth = 2,
+	size = {x = 4, y = 1}
+}
+#4 = mage::prefab::box {
+	content = {c = '#', br = 30, bg = 30, bb = 30},
+	c_depth = 2,
+	size = {x = 4, y = 1},
+	offset = {x = 0, y = -5}
+}
+
+#5 = mage::phys::stop_response {}
+
+#2 = mage::phys::simulated_motion {
+	response = @5,
+	initial_velocity = {x = 3, y = 0}
+}
+
+#3 = mage::phys::simulated_motion {
+	response = @5,
+	initial_velocity = {x = -3, y = 0}
+}
+#59 = mage::collide::trigger [
+	{
+		kind = "CollisionBox",
+		box = {
+			pos = {x = -1, y = -0.5},
+			siz = {x =  2.0, y =  0.3}
+		}
+	}
+]
+
+#60 = mage::prefab::instance {
+	steps = [!"pfb/button.prefab"],
+	add = [@59],
+	position = {x = 4, y = 13.4}
+}
+
+#57 = mage::collide::trigger [
+	{
+		kind = "CollisionBox",
+		box = {
+			pos = {x = -1, y = -0.5},
+			siz = {x =  2.0, y =  0.3}
+		}
+	}
+]
+
+#58 = mage::prefab::instance {
+	steps = [!"pfb/button.prefab"],
+	add = [@57],
+	position = {x = 10, y = 13.4}
+}
+
+#1000 = mage::prefab::add_child_factory @60
+#1001 = mage::prefab::add_child_factory @58
+
+#100 = mage::bhv::linked_trigger {
+	observing = [@59],
+	enable_present = [@3]
+}
+
+#101 = mage::bhv::linked_trigger {
+	observing = [@57],
+	enable_present = [@2]
+}
+
+#500 = mage::prefab::instance {
+	steps = [!"pfb/endzone_om.prefab"],
+	position = {x = 0, y = -2.5},
+	scale = {x = 2, y = 1.5}
+}
+#501 = mage::prefab::add_child_factory @500
+
+#30 = mage::prefab::instance {
+	steps = [@1, @4, @501],
+	add = [@2, @3, @100, @101],
+	position = {x = 7.5, y = 10}
+}
+
+#1002 = mage::prefab::add_child_factory @30
+
+#2000 = mage::prefab::instance {
+	steps = [@1000, @1001, @1002]
+}
+
+#3000 = mage::prefab::root_marker {
+	from_prefab = @2000
+}

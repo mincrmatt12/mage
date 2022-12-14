@@ -1,0 +1,29 @@
+#2 = bouncer::respawner !"custom/level2/reset.prefab"
+
+#1 = mage::entity::entity {
+	components = [@2]
+}
+
+#200 = mage::prefab::instance {
+	steps = [!"pfb/dplate.prefab"],
+	position = {x = 0, y = 7.5},
+	scale = {x = 1, y = 15}
+}
+
+
+#201 = mage::prefab::instance {
+	steps = [!"pfb/dplate.prefab"],
+	position = {x = 15, y = 7.5},
+	scale = {x = 1, y = 15}
+}
+
+#9 = mage::prefab::box {
+	content = {c = '#'},
+	c_depth = 2,
+	size = {x = 15, y = 1}
+}
+
+#10 = mage::prefab::instance {
+	steps = [@9],
+	position = {x = 7.4, y = 14}
+}
