@@ -84,7 +84,9 @@ namespace bouncer {
     }
 
     void menu_scene::draw_selector(mage::ui::UI& ui) {
-        ui.cursor_pos().y = ui.get_pane_size().y - 10;
+        ui.cursor_pos().y = ui.get_pane_size().y - 11;
+        ui.hcenter();
+        ui.add_center_text("press enter to play");
         ui.hcenter();
         if (can_back() || can_for()) ui.add_center_text("use arrow keys to select");
         ui.next_line();
