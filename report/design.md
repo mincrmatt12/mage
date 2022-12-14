@@ -301,6 +301,9 @@ There are a few libraries I have still not described:
 - The design of collision response was adjusted to make the implementation simpler (collision response routines now get given objects representing the situation as _if_ the collision occurred, instead of having to 
   compute it from a passed position, for example).
 - A built-in animator class was provided, as it turns out it _is_ rather common for things to change appearance without changing shape, even if the "change" is just tweaking colours.
+- Collision types other than box were removed as I didn't get around to working out the math in time.
+- The idea of a "rounding mode" for the rendering pipeline was dropped as the two approaches I had considered offering
+  looked basically identical in practice.
 
 # Final Question
 
