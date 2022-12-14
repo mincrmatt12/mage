@@ -16,11 +16,12 @@ namespace bouncer {
                 case ball_interaction_type::Bounce2:
                     if (normal.x == 0 && normal.y == -1) {
                         auto *pm = moving_object.get_parent_entity()->lookup_component<mage::phys::simulated_motion>();
-                        if (pm->effective_velocity().y < 6) {
-                            moving_object.get_parent_entity()->ticked().register_handler(*mage::event::make_one_time_handler<mage::entity::evt::tick_event>([pm](auto){
-                                pm->add_gravity_impulse({0, -6});
-                            }));
-                        }
+                        if (id)
+                            if (pm->effective_velocity().y < 6) {
+                                moving_object.get_parent_entity()->ticked().register_handler(*mage::event::make_one_time_handler<mage::entity::evt::tick_event>([pm](auto){
+                                    pm->add_gravity_impulse({0, -6});
+                                }));
+                            }
                     }
                 case ball_interaction_type::Bounce:
                     return bonc.respond(moving_object, hit_object, eph_vel_vec, cont_vel_vec, normal, id);

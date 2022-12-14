@@ -102,6 +102,9 @@ namespace mage::phys {
             // find the one closest to us
             std::sort(detected_collisions.begin(), detected_collisions.end());
 
+            // Keep track of if a collision actually occured
+            bool ignore_flag = false;
+
             // Try and find a collision that the responder object doesn't ignore.
             auto old_pos = get_parent_entity()->position();
             for (auto &collision : detected_collisions) {
@@ -120,6 +123,8 @@ namespace mage::phys {
                         break;
                 }
 
+                ignore_flag = true;
+
                 if (!has_gravity) break;
 
                 new_vel = accumulated_gravity;
@@ -131,6 +136,12 @@ namespace mage::phys {
                 }
 
                 break;
+            }
+
+            // If all collisions were ignored, no motion actually took place (i.e. the active_vel wasn't updated) so we do it here instead.
+            if (!ignore_flag) {
+                get_parent_entity()->position() = old_pos + active_vel;
+                active_vel = 0;
             }
         }
 
