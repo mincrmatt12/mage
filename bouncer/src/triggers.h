@@ -77,4 +77,19 @@ namespace bouncer {
 	protected:
 		void on_attach() override;
 	};
+
+	struct spawner : mage::entity::behaviour {
+		spawner(const std::shared_ptr<const mage::prefab::entity_factory>& pfb) : pfb(pfb) {set_enabled(false);}
+		
+		using params_t = mage::data::wrapper_params<mage::data::shared_ref<const mage::prefab::entity_factory>>;
+		static std::shared_ptr<spawner> create_from_params(const params_t&x, mage::data::serializer&s) {
+			return std::make_shared<spawner>(s.resolve_reference(x));
+		}
+	private:
+		std::shared_ptr<const mage::prefab::entity_factory> pfb;
+
+	protected:
+		void tick() override {};
+		void on_enable() override;
+	};
 };

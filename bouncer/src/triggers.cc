@@ -75,4 +75,15 @@ namespace bouncer {
     }
 
     auto rsps_serz = mage::data::register_serializable<respawner, mage::entity::component>("bouncer::respawner");
+
+    void spawner::on_enable() {
+        auto ent = pfb->complete_build();
+        ent->set_parent(get_parent_entity());
+        get_parent_entity()->get_scene()->lookup_system<level_data>().level_restarted().register_handler(
+            *mage::event::make_one_time_handler<level_restarted_event>([ent = std::weak_ptr(ent)](auto){
+            if (auto x = ent.lock()) x->kill();
+        }));
+    }
+
+    auto spaw_serz = mage::data::register_serializable<spawner, mage::entity::behaviour, mage::entity::component>("bouncer::spawner");
 }

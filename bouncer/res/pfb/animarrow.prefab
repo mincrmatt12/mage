@@ -1,0 +1,61 @@
+#1 = mage::draw::texture_renderable {
+	box = {
+	   pos = {x = -2.5, y = -1},
+	   siz = {x = 5, y = 2}
+	},
+	tex = !"tex/arrow_0",
+	base = {
+		height = 10
+	}
+}
+
+#2 = mage::draw::texture_renderable {
+	box = {
+	   pos = {x = -2.5, y = -1},
+	   siz = {x = 5, y = 2}
+	},
+	tex = !"tex/arrow_1",
+	base = {
+		height = 10
+	}
+}
+
+#3 = mage::draw::texture_renderable {
+	box = {
+	   pos = {x = -2.5, y = -1},
+	   siz = {x = 5, y = 2}
+	},
+	tex = !"tex/arrow_2",
+	base = {
+		height = 10
+	}
+}
+
+#4 = mage::draw::texture_renderable {
+	box = {
+	   pos = {x = -2.5, y = -1},
+	   siz = {x = 5, y = 2}
+	},
+	tex = !"tex/arrow_3",
+	base = {
+		height = 10
+	}
+}
+
+#10 = mage::draw::renderer {
+	pieces = [@1, @2, @3, @4]
+}
+
+#11 = mage::draw::animator {
+	frames = [@1, @2, @3, @4],
+	period = 0.2
+}
+
+#20 = mage::entity::entity {
+	components = [@10, @11],
+	position = {x = 0, y = 0}
+}
+
+#30 = mage::prefab::root_marker {
+	from_entity = @20
+}

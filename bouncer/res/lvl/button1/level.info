@@ -1,5 +1,5 @@
 {
-	level_name = "Button Intro",
+	level_name = "Cube Drop",
 	start_pos = {x = 3, y = 16.5},
 	par_moves = 9,
 	max_moves = 16,

@@ -24,12 +24,11 @@ namespace mage::draw {
     }
 
     void canvas::do_blit(const canvas& other) {
-        for (size_t y = 0; y < height; ++y)
+        for (size_t y = 0; y < height; ++y) {
             for (size_t x = 0; x < width; ++x) {
-                auto t = other.at(x, y);
-                if (!t.m) continue;
                 at(x, y) = other.at(x, y);
             }
+        }
     }
 
     std::unique_ptr<canvas> canvas::do_subcanvas(size_t x, size_t y, size_t w, size_t h) {
