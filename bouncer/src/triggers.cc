@@ -83,6 +83,7 @@ namespace bouncer {
             *mage::event::make_one_time_handler<level_restarted_event>([ent = std::weak_ptr(ent)](auto){
             if (auto x = ent.lock()) x->kill();
         }));
+        get_parent_entity()->get_scene()->spawn_tree(ent);
     }
 
     auto spaw_serz = mage::data::register_serializable<spawner, mage::entity::behaviour, mage::entity::component>("bouncer::spawner");
