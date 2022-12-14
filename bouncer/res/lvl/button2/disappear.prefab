@@ -1,0 +1,48 @@
+#2 = mage::prefab::box {
+	c_height = 1,
+	content = {c = '|', r = 200, g = 200, b = 200, br = 20, bg = 20, bb = 20},
+	size = {x = 1.5, y = 6.5},
+	support_scale = true
+}
+
+#10 = mage::draw::point_renderable {
+	box = {
+		pos = {x = -1, y = -1},
+		siz = {x = 2, y = 2}
+	},
+	content = {c = '3', g = 255, b = 100, r = 100}
+}
+#11 = mage::draw::point_renderable {
+	box = {
+		pos = {x = -1, y = -1},
+		siz = {x = 2, y = 2}
+	},
+	content = {c = '2', g = 255, b = 100, r = 100}
+}
+#12 = mage::draw::point_renderable {
+	box = {
+		pos = {x = -1, y = -1},
+		siz = {x = 2, y = 2}
+	},
+	content = {c = '1', g = 255, b = 100, r = 100}
+}
+
+#40 = mage::draw::renderer {
+	pieces = [@10, @11, @12]
+}
+
+#41 = mage::draw::animator {
+	frames = [@10, @11, @12],
+	period = 1.67
+}
+
+#50 = mage::bhv::limited_lifetime 5.0
+
+#100 = mage::prefab::instance {
+	steps = [@2],
+	add = [@40, @41, @50]
+}
+
+#200 = mage::prefab::root_marker {
+	from_prefab = @100
+}

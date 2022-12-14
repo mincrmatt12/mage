@@ -1,0 +1,57 @@
+#1 = mage::prefab::box {
+	content = {c = '#'},
+	size = {x = 16, y = 1},
+	c_depth = 2
+}
+
+#2 = mage::prefab::instance {
+	position = {x = 8, y = 15},
+	steps = [@1]
+}
+
+#10 = mage::prefab::instance {
+	position = {x = 8, y = 0.5},
+	steps = [!"pfb/dplate.prefab"],
+	scale = {x = 16, y = 1}
+}
+
+#20 = mage::prefab::instance {
+	position = {x = 8, y = 4.5},
+	steps = [!"pfb/endzone_om.prefab"],
+	scale = {x = 4, y = 1.5}
+}
+
+#51 = bouncer::spawner !"lvl/button2/disappear.prefab"
+
+#50 = mage::entity::entity {
+	position = {x = 5, y = 8},
+	components = [@51]
+}
+
+#53 = bouncer::spawner !"lvl/button2/disappear.prefab"
+
+#52 = mage::entity::entity {
+	position = {x = 11, y = 8},
+	components = [@53]
+}
+
+#60 = mage::collide::trigger [
+	{
+		kind = "CollisionBox",
+		box = {
+			pos = {x = -1, y = -0.5},
+			siz = {x =  2.0, y =  0.3}
+		}
+	}
+]
+
+#61 = mage::bhv::linked_trigger {
+	observing = [@60],
+	enable_present = [@51, @53]
+}
+
+#65 = mage::prefab::instance {
+	steps = [!"pfb/button.prefab"],
+	add = [@60, @61],
+	position = {x = 8, y = 14.4}
+}

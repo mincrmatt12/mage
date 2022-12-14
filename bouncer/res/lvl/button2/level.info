@@ -1,0 +1,12 @@
+{
+	level_name = "Ephemeral Clouds",
+	start_pos = {
+		x = 3, y = 13
+	},
+	par_moves = 4,
+	max_moves = 12,
+	camera_view_box = {
+		pos = {x = 0, y = 0},
+		siz = {x = 16, y = 16}
+	}
+}
