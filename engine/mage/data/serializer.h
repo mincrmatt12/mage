@@ -228,7 +228,6 @@ namespace mage::data {
 			if (r.tosave) throw format_error("cannot resolve to-be-saved reference");
 			if constexpr (RP != ref_policy::Unique && std::is_const_v<Base>) {
 				if (!r.eloaded.key.empty()) {
-					if (RP == ref_policy::Unique) throw format_error("cannot have unique reference to external");
 					auto res = external_source->resolve_external_reference(typeid(Base), r.eloaded);
 					if (!res) throw format_error("failed to find external src " + r.eloaded.key);
 					return std::static_pointer_cast<Base>(res);

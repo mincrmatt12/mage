@@ -28,9 +28,6 @@ namespace mage::data {
 	// A serialized external asset reference.
 	struct extern_ref_t {
 		std::string key{};
-
-		std::string domain() const;
-		std::string name() const;
 	};
 
 	namespace detail {
