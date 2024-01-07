@@ -1,5 +1,6 @@
 #include "plain.h"
-#include <sstream>
+#include <istream>
+#include <algorithm>
 
 // This is a fairly simple recursive parser for the MAGE data format.
 //

@@ -3,9 +3,8 @@
 #include <cstddef>
 #include <optional>
 #include <stdexcept>
-#include <typeinfo>
+#include <utility>
 #include "queue.h"
-#include "source.h"
 
 namespace mage::event {
 	struct source_base {

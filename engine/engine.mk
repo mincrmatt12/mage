@@ -16,7 +16,7 @@ ENGINE_DIR := $(realpath $(ENGINE_DIR))
 # Global compile flags. OPTFLAGS is a useful hook to allow passing optimization flags to the entire build.
 LDFLAGS += $(OPTFLAGS)
 CXXFLAGS += -std=c++20 -MMD -Wall ${LDFLAGS}
-CXX := clang++
+CXX := clang++-17
 
 ENGINE_BUILD_DIR ?= $(ENGINE_DIR)/build
 ENGINE_SRC_DIR ?= $(ENGINE_DIR)/mage

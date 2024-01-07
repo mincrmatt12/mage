@@ -4,6 +4,7 @@
 #include <bit>
 #include <cstring>
 #include <ostream>
+#include <algorithm>
 
 // A binary encoder/decoder for value_t key/value trees. While some care is made to ensure the resultant
 // blob is readable on multiple systems regarding endianness, the data is mostly directly copied from the

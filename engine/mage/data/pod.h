@@ -3,6 +3,7 @@
 #include "node.h"
 #include "serializer.h"
 #include <type_traits>
+#include <algorithm>
 
 // Helper declarations for quickly defining to_value_t and from_value_t in trivial cases.
 
